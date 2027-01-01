@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ROOT, adb, sdk } from './lib.mjs';
+import { ROOT, adb, exe, sdk } from './lib.mjs';
 
 test('1.1 node is 22.18 or newer', () => {
   const [major, minor] = process.versions.node.split('.').map(Number);
@@ -21,7 +21,7 @@ test('1.2 node runs a TypeScript test without a flag', () => {
 
 test('1.3 java is 17 or newer and JAVA_HOME points to it', () => {
   assert.ok(process.env.JAVA_HOME, 'JAVA_HOME is not set');
-  const out = spawnSync(join(process.env.JAVA_HOME, 'bin', 'java.exe'), ['-version'], { encoding: 'utf8' }).stderr;
+  const out = spawnSync(join(process.env.JAVA_HOME, 'bin', exe('java')), ['-version'], { encoding: 'utf8' }).stderr;
   const major = Number(out.match(/version "(\d+)/)?.[1]);
   assert.ok(major >= 17, out);
 });
@@ -32,11 +32,11 @@ test('1.4 adb prints a version', () => {
 
 test('1.5 the SDK has a platform, build-tools and the emulator', () => {
   for (const d of ['platforms', 'build-tools']) assert.ok(readdirSync(join(sdk(), d)).length, d);
-  assert.ok(existsSync(join(sdk(), 'emulator', 'emulator.exe')));
+  assert.ok(existsSync(join(sdk(), 'emulator', exe('emulator'))));
 });
 
 test('1.6 an emulator exists and has booted', () => {
-  const avds = execFileSync(join(sdk(), 'emulator', 'emulator.exe'), ['-list-avds'], { encoding: 'utf8' });
+  const avds = execFileSync(join(sdk(), 'emulator', exe('emulator')), ['-list-avds'], { encoding: 'utf8' });
   assert.match(avds, /\S/, 'no AVD');
   assert.equal(adb('shell', 'getprop', 'sys.boot_completed').trim(), '1');
 });
