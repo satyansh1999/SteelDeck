@@ -57,3 +57,18 @@ export function repeatWorkout(env: Env, workoutId: string, localDate: string): s
   }
   return id;
 }
+
+/** A finished workout as a routine: the same exercises, warm-ups not counted. */
+export function routineFromWorkout(env: Env, workoutId: string): string {
+  const workout = getWorkout(env.db, workoutId)!;
+  return saveRoutine(env, {
+    name: workout.name,
+    exercises: workout.exercises.map((e) => ({
+      exerciseId: e.exerciseId,
+      targetSets: Math.max(1, e.sets.filter((s) => s.setType !== 'warmup').length),
+      repMin: 8,
+      repMax: 12,
+      restSeconds: e.restSeconds,
+    })),
+  });
+}

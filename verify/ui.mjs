@@ -111,6 +111,7 @@ export async function hideKeyboard() {
   if (!keyboardShown()) return;
   key(4);
   await poll('the keyboard closes', () => !keyboardShown());
+  await sleep(500); // the buttons above the keyboard slide down
 }
 export async function goBack() {
   await hideKeyboard();

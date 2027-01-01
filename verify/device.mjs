@@ -1,11 +1,21 @@
 // Drives the running emulator with adb, for the device checks.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ROOT, adb, exe, sdk } from './lib.mjs';
 
 export const PKG = 'dev.satyansh.steeldeck';
+
+// Two runs on one emulator disturb each other, so the second one stops at once.
+const LOCK = join(tmpdir(), 'steeldeck-device-run.lock');
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+let owner = 0;
+try { owner = Number(readFileSync(LOCK, 'utf8')); } catch { /* nobody */ }
+if (owner && owner !== process.pid && alive(owner)) throw new Error(`another device run is still going: process ${owner}`);
+writeFileSync(LOCK, String(process.pid));
+process.on('exit', () => rmSync(LOCK, { force: true }));
 
 const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#10;/g, '\n')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -38,7 +48,10 @@ export async function waitFor(pattern, timeout = 90_000) {
 
 export const tap = (node) => adb('shell', 'input', 'tap', String(node.x), String(node.y));
 export const forceStop = () => adb('shell', 'am', 'force-stop', PKG);
-export const launch = () => adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1');
+export const launch = () => {
+  adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS');
+  return adb('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1');
+};
 export const isRunning = () => { try { return adb('shell', 'pidof', PKG).trim() !== ''; } catch { return false; } };
 export const clearLog = () => adb('logcat', '-b', 'all', '-c');
 
