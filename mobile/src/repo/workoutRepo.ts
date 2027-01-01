@@ -1,7 +1,7 @@
 import type { Db, SqlValue } from '../db/db.ts';
 import type { Tracking } from '../data/muscles.ts';
 import { deleteRow, saveRow, type Env } from '../db/rows.ts';
-import { previousSets } from './statsRepo.ts';
+import { previousSets, type PreviousSet } from './statsRepo.ts';
 
 export type SetType = 'warmup' | 'working' | 'drop';
 export interface WorkoutSet { id: string; position: number; setType: SetType; weightKg: number | null; reps: number | null; durationS: number | null; rpe: number | null; completedAt: number | null }
@@ -61,6 +61,34 @@ export function addSet(env: Env, workoutExerciseId: string): string {
   return saveRow(env, 'workout_sets', {
     workout_exercise_id: workoutExerciseId, position: sets.length ? sets.at(-1)!.position + 1 : 0,
     weight_kg: from?.weightKg ?? null, reps: from?.reps ?? null, duration_s: from?.durationS ?? null,
+  });
+}
+
+/**
+ * The sets of a new exercise, each with the values and the type of the same set of last time: first
+ * its warm-ups, then `planned` other sets. Without `planned` as many as last time. More than last
+ * time: copies of the last one. Never done before: empty. Never without any set.
+ */
+export function addSetsFromLastTime(env: Env, workoutExerciseId: string, planned?: number): void {
+  const we = env.db.get<{ workout_id: string; exercise_id: string }>('SELECT workout_id, exercise_id FROM workout_exercises WHERE id = ?', [workoutExerciseId])!;
+  const last = previousSets(env.db, we.exercise_id, we.workout_id);
+  const warmups = last.filter((s) => s.setType === 'warmup');
+  const others = last.filter((s) => s.setType !== 'warmup');
+  const count = Math.max(planned ?? others.length, warmups.length ? 0 : 1);
+  const sets = [...warmups, ...Array.from({ length: count }, (_, i) => others[i] ?? others.at(-1))];
+  sets.forEach((from, position) => saveRow(env, 'workout_sets', {
+    workout_exercise_id: workoutExerciseId, position, set_type: from?.setType ?? 'working',
+    weight_kg: from?.weightKg ?? null, reps: from?.reps ?? null, duration_s: from?.durationS ?? null,
+  }));
+}
+
+/** "Last time" for each set: the first working set has the first working set of last time, and so on for each type. */
+export function pairWithLastTime(sets: Pick<WorkoutSet, 'setType'>[], last: PreviousSet[]): (PreviousSet | undefined)[] {
+  const seen = new Map<SetType, number>();
+  return sets.map(({ setType }) => {
+    const n = seen.get(setType) ?? 0;
+    seen.set(setType, n + 1);
+    return last.filter((s) => s.setType === setType)[n];
   });
 }
 

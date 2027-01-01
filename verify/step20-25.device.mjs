@@ -20,7 +20,7 @@ import {
 } from './ui.mjs';
 import {
   alarms, answer, fromDisk, inOrder, installFastDump, keepFreshDb, onDisk, openLink, phoneNow, pickExercise, poll, prepare,
-  removeFastDump, setMenu, shows, storedRest, tapId, textOf, tick,
+  removeFastDump, setMenu, shows, tapId, textOf, tick,
 } from './workout.mjs';
 
 const PERMISSION = 'android.permission.POST_NOTIFICATIONS';
@@ -180,11 +180,7 @@ check('20.6 a tap opens the workout', async () => {
 // ---- Step 21 ----
 
 check('21.1 an old workout is only for reading', async () => {
-  prepare((db) => {
-    oldWorkout(db);
-    db.workout(open());
-    db.setting('rest', JSON.stringify({ endsAt: phoneNow() + 600_000, totalS: 600 })); // a rest of the open workout
-  });
+  prepare((db) => { oldWorkout(db); db.workout(open()); });
   await openOld();
   for (const [what, pattern] of [
     ['the name', /\bPush\b/], ['the date', /Thu, 31 Dec 2026/], ['the duration', /\b58 min\b|\b58:00\b/], ['the note', /Felt strong/],
@@ -195,7 +191,6 @@ check('21.1 an old workout is only for reading', async () => {
   const first = await view();
   assert.deepEqual(first.filter((n) => n.input).map((n) => n.id || n.desc), [], 'there must be no fields');
   for (const name of ['Finish', 'Add exercise', 'Discard workout']) assert.equal(button(name)(first), undefined, `there must be no "${name}"`);
-  assert.equal(byId('rest-time')(first), undefined, 'there must be no rest bar');
   const start = phoneNow();
   await poll('two seconds pass', () => phoneNow() >= start + 2000);
   assert.equal(clocks(await view()), clocks(first), 'there must be no running time');
@@ -217,16 +212,14 @@ check('21.2 a corrected weight is saved and counts in the history', async () => 
   await cardMatchesDisk('w1');
 });
 
-check('21.3 ticking a set of an old workout starts no rest and gets the time of the workout', async () => {
-  prepare((db) => oldWorkout(db, [{ ex: BENCH, rest: 90, sets: [{ w: 60, r: 8 }, { w: 60, r: 8, done: false }] }]));
+check('21.3 a ticked set of an old workout gets the time of the workout', async () => {
+  prepare((db) => oldWorkout(db, [bench({ w: 60, r: 8 }, { w: 60, r: 8, done: false })]));
   const [was] = rowsOnDisk(WORKOUT, 'w1');
   await openOld();
   await startEditing();
   await tick('e1-s2');
   await onDisk('the tick at the end of the workout, not now', [{ completed_at: was.ended_at }], "SELECT completed_at FROM workout_sets WHERE id = 'w1-e1-s2'");
-  assert.equal(byId('rest-time')(await view()), undefined, 'there must be no rest bar');
   await stopEditing();
-  assert.deepEqual(rowsOnDisk("SELECT value FROM settings WHERE key = 'rest' AND value <> ''"), [], 'a rest was stored');
   assert.deepEqual(alarms(), [], 'there must be no alarm');
   assert.deepEqual(rowsOnDisk(WORKOUT, 'w1'), [was], 'start and end of the workout');
   await toTabs();
@@ -454,7 +447,6 @@ check('23.1 the defaults', async () => {
   prepare();
   await openSettings();
   await selected('unit-', 'kg');
-  await selected('rest-', '120');
   await selected('goal-', '3');
   await selected('step-', '1');
   await fieldShows('sets-min', '10');
@@ -470,8 +462,6 @@ check('23.2 every choice is saved at once and kept', async () => {
   await stored('unit', 'lb');
   await choose('step-', '2');
   await stored('step_kg', 10 * 0.45359237);
-  await choose('rest-', '90');
-  await stored('rest_default', 90);
   await choose('goal-', '5');
   await stored('weekly_goal', 5);
   await typeInto('sets-min', '8');
@@ -481,7 +471,6 @@ check('23.2 every choice is saved at once and kept', async () => {
   await stored('sets_max', 16);
   await openSettings(); // closes the app completely
   await selected('unit-', 'lb');
-  await selected('rest-', '90');
   await selected('goal-', '5');
   await selected('step-', '2');
   await fieldShows('sets-min', '8');
@@ -514,17 +503,6 @@ check('23.3 pounds everywhere, and back to kg the old numbers', async () => {
   await change('kg');
   assert.deepEqual(await numbers('kg', '62.5', '60'), kg, 'the numbers in kg after the change');
   assert.deepEqual(everything(), rows, 'the stored weights must not change');
-});
-
-check('23.4 a new default rest counts from the next tick', async () => {
-  prepare((db) => db.workout(open()));
-  await openSettings();
-  await choose('rest-', '180');
-  await openTab('Workout');
-  await press('Continue');
-  await inWorkout();
-  await tick('e1-s1');
-  assert.equal((await storedRest()).totalS, 180, 'seconds of the rest');
 });
 
 check('23.5 wrong numbers of sets are refused', async () => {
@@ -568,7 +546,7 @@ check('24.2 the status counts the workouts since the last backup', async () => {
   await openSettings();
   await shows('backup-status', /No backup yet/);
   await saveBackup();
-  await shows('backup-status', /Last backup today, 0 workouts since/);
+  await shows('backup-status', /Last backup today/);
   const { value } = await fromDisk('the time of the backup', "SELECT value FROM settings WHERE key = 'last_backup_at'");
   assert.ok(Math.abs(Number(value) - phoneNow()) < 60_000, `last_backup_at is ${value}, not now`);
   prepare((db) => {
@@ -577,7 +555,8 @@ check('24.2 the status counts the workouts since the last backup', async () => {
     db.workout(open());
   });
   await openSettings();
-  await shows('backup-status', /Last backup 3 days ago, 2 workouts since/);
+  await shows('backup-status', /Last backup 3 days ago/);
+  await shows('backup-text', /2 workouts are not in a backup yet/);
 });
 
 check('24.3 after a new installation everything can be restored', async () => {
@@ -664,15 +643,14 @@ check('24.6 the first tab reminds from 3 workouts on', async () => {
   };
   prepare((db) => { dated(db, short('w1', '2026-12-28')); dated(db, short('w2', '2026-12-30')); });
   await firstTab('Start empty workout');
-  assert.deepEqual(await idsWith('backup-reminder'), [], 'no reminder with 2 workouts');
+  assert.deepEqual(await idsWith('backup-text'), [], 'no reminder with 2 workouts');
   prepare((db) => { threeDays(db); db.workout(open()); });
   await firstTab('Continue');
-  assert.deepEqual(await idsWith('backup-reminder'), [], 'no reminder during a workout');
+  assert.deepEqual(await idsWith('backup-text'), [], 'no reminder during a workout');
   prepare(threeDays);
   await firstTab('Start empty workout');
-  await shows('backup-reminder', /3 workouts are not in a backup yet/);
-  await tapId('backup-reminder');
-  await reveal('the settings with "Save backup file"', button('Save backup file'));
+  await shows('backup-text', /3 workouts are not in a backup yet/);
+  await reveal('"Save file"', button('Save file'));
 });
 
 // ---- Together and looked at ----
@@ -709,7 +687,7 @@ check('R.1 do a workout, find it, correct it, back it up', async () => {
   await cardMatchesDisk(id);
   await openTab('Settings');
   const { text } = await saveBackup();
-  await shows('backup-status', /Last backup today, 0 workouts since/);
+  await shows('backup-status', /Last backup today/);
   const other = await nodePhone('check');
   other.importBackup(other.env, text);
   assert.deepEqual(other.env.db.all('SELECT weight_kg, reps FROM workout_sets WHERE deleted_at IS NULL ORDER BY position'),
@@ -733,15 +711,15 @@ check('B.1 buttons are at least 48 dp high', async () => {
   const CHIP = 36; // Chip of step 06: 36 high, and its hitSlop of 6 makes it 48 for the finger
   prepare((db) => { threeDays(db); oldWorkout(db); });
   await startApp();
-  await ids(48, 'backup-reminder');
+  await measure('Save file', button('Save file'));
   await openTab('History');
   await ids(CHIP, 'chip-list', 'chip-calendar');
   await ids(48, 'history-d3');
   await tapId('chip-calendar');
   await ids(48, 'month-prev', 'month-next', `day-${phoneToday()}`);
   await openTab('Settings');
-  await ids(CHIP, 'unit-kg', 'unit-lb', 'rest-60', 'goal-1', 'step-0');
-  for (const name of ['Save backup file', 'Restore from file']) await measure(name, button(name));
+  await ids(CHIP, 'unit-kg', 'unit-lb', 'goal-1', 'step-0');
+  for (const name of ['Save file', 'Restore from file']) await measure(name, button(name));
   await openOld();
   await ids(48, 'workout-edit', 'workout-menu');
   await tapId('workout-menu');
@@ -769,7 +747,7 @@ for (const [mode, value] of [['light', 'no'], ['dark', 'yes']]) {
         dated(db, short('today', phoneToday(), { time: '09:00' }));
       });
       await startApp();
-      await reveal('the reminder', byId('backup-reminder'));
+      await reveal('the reminder', byId('backup-text'));
       shot(`${mode}-first-tab-reminder`);
       await openTab('History');
       await until('the list', (list) => list.some((n) => n.id.startsWith('history-')));

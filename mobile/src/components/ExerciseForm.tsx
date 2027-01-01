@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import { announce } from '@/announce';
 import { write } from '@/appDb';
 import { capitalize } from '@/components/ExerciseList';
 import { AppText, Button, Chip, Field, Screen } from '@/components/ui';
@@ -21,12 +22,20 @@ interface ChipGroupProps<T extends string> {
   isSelected: (option: T) => boolean;
   onPress: (option: T) => void;
   labelOf?: (option: T) => string;
+  error?: string;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }
 
-function ChipGroup<T extends string>({ title, prefix, options, isSelected, onPress, labelOf = capitalize }: ChipGroupProps<T>) {
+function ChipGroup<T extends string>({ title, prefix, options, isSelected, onPress, labelOf = capitalize, error, onLayout }: ChipGroupProps<T>) {
+  const theme = useTheme();
   return (
-    <View style={styles.group}>
+    <View style={styles.group} onLayout={onLayout}>
       <AppText variant="heading">{title}</AppText>
+      {error ? (
+        <View accessibilityLiveRegion="polite">
+          <AppText variant="small" style={{ color: theme.danger }}>{error}</AppText>
+        </View>
+      ) : null}
       <View style={styles.chips}>
         {options.map((option) => (
           <Chip
@@ -52,22 +61,48 @@ export function ExerciseForm({ exercise, onSaved }: ExerciseFormProps) {
   const theme = useTheme();
   const scroll = useRef<ScrollViewInstance>(null);
   const [name, setName] = useState(exercise?.name ?? '');
-  const [primary, setPrimary] = useState<Muscle>(exercise?.primaryMuscle ?? 'chest');
+  const [primary, setPrimary] = useState<Muscle | undefined>(exercise?.primaryMuscle);
   const [secondary, setSecondary] = useState<Muscle[]>(exercise?.secondaryMuscles ?? []);
-  const [equipment, setEquipment] = useState<Equipment>(exercise?.equipment ?? 'barbell');
+  const [equipment, setEquipment] = useState<Equipment | undefined>(exercise?.equipment);
   const [tracking, setTracking] = useState<Tracking>(exercise?.tracking ?? 'weight_reps');
   const [notes, setNotes] = useState(exercise?.notes ?? '');
+  // The type of an old exercise, and one that was chosen, no longer follows the equipment.
+  const typeChosen = useRef(exercise !== null);
   const [nameError, setNameError] = useState<string>();
+  const [muscleError, setMuscleError] = useState<string>();
+  const [equipmentError, setEquipmentError] = useState<string>();
   const [typeError, setTypeError] = useState<string>();
+  /** Where the two groups are in the form, to scroll to a mistake. */
+  const tops = useRef({ muscle: 0, equipment: 0 });
 
+  const scrollTo = (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y - space.l) });
   const showNameError = (message: string) => {
     setNameError(message);
-    scroll.current?.scrollTo({ y: 0 });
+    announce(message);
+    scrollTo(0);
+  };
+  const chooseEquipment = (next: Equipment) => {
+    setEquipment(next);
+    setEquipmentError(undefined);
+    if (!typeChosen.current) setTracking(next === 'bodyweight' ? 'bodyweight_reps' : 'weight_reps');
   };
 
   const save = () => {
+    const noMuscle = primary ? undefined : 'Choose the main muscle';
+    const noEquipment = equipment ? undefined : 'Choose the equipment';
     setNameError(undefined);
+    setMuscleError(noMuscle);
+    setEquipmentError(noEquipment);
     setTypeError(undefined);
+    if (!primary || !equipment) {
+      if (!name.trim()) {
+        showNameError('Enter a name');
+      } else {
+        announce([noMuscle, noEquipment].filter(Boolean).join('. '));
+        scrollTo(noMuscle ? tops.current.muscle : tops.current.equipment);
+      }
+      return;
+    }
     try {
       write((env) => saveExercise(env, {
         id: exercise?.id, name, primaryMuscle: primary, secondaryMuscles: secondary, equipment, tracking,
@@ -109,7 +144,9 @@ export function ExerciseForm({ exercise, onSaved }: ExerciseFormProps) {
           prefix="main"
           options={MUSCLES}
           isSelected={(m) => m === primary}
-          onPress={(m) => { setPrimary(m); setSecondary((list) => list.filter((x) => x !== m)); }}
+          onPress={(m) => { setPrimary(m); setMuscleError(undefined); setSecondary((list) => list.filter((x) => x !== m)); }}
+          error={muscleError}
+          onLayout={(event) => { tops.current.muscle = event.nativeEvent.layout.y; }}
         />
         <ChipGroup
           title="Other muscles"
@@ -123,7 +160,9 @@ export function ExerciseForm({ exercise, onSaved }: ExerciseFormProps) {
           prefix="equipment"
           options={EQUIPMENT}
           isSelected={(e) => e === equipment}
-          onPress={setEquipment}
+          onPress={chooseEquipment}
+          error={equipmentError}
+          onLayout={(event) => { tops.current.equipment = event.nativeEvent.layout.y; }}
         />
         <ChipGroup
           title="Type"
@@ -131,7 +170,7 @@ export function ExerciseForm({ exercise, onSaved }: ExerciseFormProps) {
           options={TYPES}
           labelOf={(t) => TYPE_LABELS[t]}
           isSelected={(t) => t === tracking}
-          onPress={(t) => { setTracking(t); setTypeError(undefined); }}
+          onPress={(t) => { typeChosen.current = true; setTracking(t); setTypeError(undefined); }}
         />
         <Field label="Notes" value={notes} onChangeText={setNotes} multiline />
         {exercise ? (

@@ -15,7 +15,6 @@ export interface RoutineEntry {
   targetSets: number;
   from: string;
   to: string;
-  rest: string;
 }
 
 interface IconButtonProps {
@@ -91,12 +90,6 @@ export function RoutineExerciseCard({ entry, index, isLast, error, onChange, onM
         </View>
         <View style={styles.field}>
           <Field testID={`${id}-to`} label="Reps to" numeric value={entry.to} onChangeText={(to) => onChange({ to })} />
-        </View>
-        <View style={styles.field}>
-          <Field
-            testID={`${id}-rest`} label="Rest (sec)" numeric placeholder="Default"
-            value={entry.rest} onChangeText={(rest) => onChange({ rest })}
-          />
         </View>
       </View>
       {error ? (

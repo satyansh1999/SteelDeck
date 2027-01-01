@@ -10,11 +10,8 @@ import { SetRow, type SetRowHandle } from '@/components/workout/SetRow';
 import { deleteRow } from '@/db/rows';
 import { useUnit } from '@/hooks/useUnit';
 import { previousSets } from '@/repo/statsRepo';
-import { addSet, moveExercise, type WorkoutExercise, type WorkoutSet } from '@/repo/workoutRepo';
-import { readSettings } from '@/settings';
+import { addSet, moveExercise, pairWithLastTime, type WorkoutExercise, type WorkoutSet } from '@/repo/workoutRepo';
 import { space, useTheme } from '@/theme';
-import { restSecondsFor } from '@/timer/restTimer';
-import { useRest } from '@/timer/useRest';
 
 type Props = {
   exercise: WorkoutExercise;
@@ -43,14 +40,13 @@ export function ExerciseCard({ exercise, workoutId, index, endedAt }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [noteAsked, setNoteAsked] = useState(0);
   const lastRow = useRef<SetRowHandle>(null);
-  const previous = useDbQuery((db) => previousSets(db, exercise.exerciseId, workoutId), [exercise.exerciseId, workoutId]);
-  const defaultRest = useDbQuery((db) => readSettings(db).restDefault);
+  const lastTime = useDbQuery((db) => previousSets(db, exercise.exerciseId, workoutId), [exercise.exerciseId, workoutId]);
 
   const { id, name, sets } = exercise;
   const labels = setLabels(sets);
+  const previous = pairWithLastTime(sets, lastTime);
   const showRpe = sets.some((set) => set.rpe !== null);
 
-  const startRest = () => useRest.getState().start(restSecondsFor(exercise.restSeconds, defaultRest));
   const add = () => write((env) => {
     // The new set copies the last one, also what is still being typed there.
     lastRow.current?.saveInto(env);
@@ -105,8 +101,6 @@ export function ExerciseCard({ exercise, workoutId, index, endedAt }: Props) {
           tracking={exercise.tracking}
           previous={previous[i]}
           unit={unit}
-          // An old workout starts no rest, and leaves the rest of an open one alone.
-          onCompleted={endedAt === undefined ? startRest : undefined}
           completedAt={endedAt}
           showRpe={showRpe}
           testID={`e${index}-s${i + 1}`}

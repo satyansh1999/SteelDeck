@@ -8,8 +8,9 @@ import { APP, KNOWN_FAILURES, PLAN, runCheck } from './lib.mjs';
 
 const SRC = join(APP, 'src');
 const REF = join(PLAN, 'reference');
-const MOVED = ['month.test.ts', 'settings.test.ts', 'backupStatus.test.ts'];
-const MOVED_BEFORE = ['restTimer.test.ts', 'routineFromWorkout.test.ts'];
+const MOVED = ['month.test.ts', 'backupStatus.test.ts'];
+/** Changed on purpose by work package W1 (docs/test-plans/ux-w1.md). */
+const CHANGED = ['src/repo/workoutRepo.ts', 'src/repo/routineRepo.ts', 'src/backup/backup.ts'];
 const PURE = ['format/month.ts', 'format/date.ts', 'settings.ts', 'backup/backupStatus.ts', 'repo/moveWorkout.ts'];
 const NEW = [
   ...PURE, 'components/HistoryCard.tsx', 'components/Calendar.tsx', 'components/workout/OpenWorkout.tsx',
@@ -84,7 +85,7 @@ test('S.2 the files follow the rules', () => {
   }
 });
 
-test('S.3 the three tests moved up unchanged, and all tests pass except the known one', () => {
+test('S.3 the tests moved up unchanged, and all tests pass except the known one', () => {
   for (const f of MOVED) {
     assert.equal(read(APP, 'tests', f), read(REF, 'tests', 'later', f), `tests/${f} differs from the plan`);
     assert.equal(existsSync(join(APP, 'tests', 'later', f)), false, `tests/later/${f} must be moved, not copied`);
@@ -95,23 +96,19 @@ test('S.3 the three tests moved up unchanged, and all tests pass except the know
   assert.deepEqual(r.failed, KNOWN_FAILURES, r.output);
 });
 
-test('S.4 the copied core is unchanged since step 19', () => {
+test('S.4 the copied core is unchanged, except for work package W1', () => {
   const different = [];
   for (const folder of ['src', 'tests']) {
     for (const f of filesIn(join(REF, folder))) {
-      if (f === 'repo/routineRepo.ts' || [...MOVED, ...MOVED_BEFORE].some((m) => f === `later/${m}`)) continue;
-      const mine = join(APP, folder, f);
+      const up = f.replace(/^later\//, '');
+      if (CHANGED.includes(`${folder}/${f}`) || ['restTimer.test.ts', 'settings.test.ts'].includes(up)) continue;
+      // A test for a later step moves up when the step is built.
+      const mine = [join(APP, folder, f), join(APP, folder, up)].find(existsSync) ?? join(APP, folder, f);
       if (!existsSync(mine)) different.push(`${folder}/${f} is missing`);
       else if (read(mine) !== read(REF, folder, f)) different.push(`${folder}/${f} differs`);
     }
   }
   assert.deepEqual(different, []);
-  const before = read(REF, 'src', 'repo', 'routineRepo.ts').trimEnd();
-  const now = read(SRC, 'repo', 'routineRepo.ts');
-  assert.ok(now.startsWith(before), 'the copied part of routineRepo.ts was changed');
-  const added = code(now.slice(before.length)).match(/^(?:export|import|function|const|let)\b.*$/gm) ?? [];
-  assert.equal(added.length, 1, `routineRepo.ts has more or less than routineFromWorkout of step 18 at its end:\n${added.join('\n')}`);
-  assert.match(added[0], /^export function routineFromWorkout\b/);
 });
 
 test('S.5 no package was added since step 09', () => {
@@ -131,11 +128,11 @@ test('S.5 no package was added since step 09', () => {
 
 test('S.6 the keys of the settings are used only in settings.ts', () => {
   const settings = code(read(SRC, 'settings.ts'));
-  for (const key of ['unit', 'rest_default', 'weekly_goal', 'step_kg', 'sets_min', 'sets_max']) assert.match(settings, new RegExp(`\\b${key}\\b`), `settings.ts does not use the key ${key}`);
+  for (const key of ['unit', 'weekly_goal', 'step_kg', 'sets_min', 'sets_max']) assert.match(settings, new RegExp(`\\b${key}\\b`), `settings.ts does not use the key ${key}`);
   const bad = [];
   for (const { name, text } of ownSources().filter((f) => f.name !== 'settings.ts')) {
     const all = code(text);
-    for (const m of all.matchAll(/['"`](rest_default|weekly_goal|step_kg|sets_min|sets_max)['"`]/g)) bad.push(`${name}: ${m[0]}`);
+    for (const m of all.matchAll(/['"`](weekly_goal|step_kg|sets_min|sets_max)['"`]/g)) bad.push(`${name}: ${m[0]}`);
     // "unit" alone is also a normal word, for example the name of a prop
     for (const m of all.matchAll(/\b[gs]etSetting\([^)]*['"`]unit['"`]|\bkey\s*=\s*['"]unit['"]/g)) bad.push(`${name}: ${m[0]}`);
   }
@@ -238,8 +235,9 @@ test('S.8 a wrong date is refused and changes nothing', async () => {
   assert.equal(p.workout(id).local_date, '2027-01-01');
 });
 
-test('25.1 the expiry notice: only iOS, only a real build, never asks, replaces itself', () => {
-  const text = code(read(SRC, 'expiryNotice.ts'));
+test('25.1 the expiry notice: only iOS, only a real build, never asks at the start, replaces itself', () => {
+  const all = code(read(SRC, 'expiryNotice.ts'));
+  const text = all.slice(0, all.indexOf('export async function setExpiryNotice')); // the switch may ask, see W.3
   assert.match(text, /export (?:async )?function scheduleExpiryNotice\(\s*\)/, 'scheduleExpiryNotice()');
   const at = (pattern, what) => { const i = text.search(pattern); assert.ok(i >= 0, `${what} is missing in expiryNotice.ts`); return i; };
   const schedule = at(/\bscheduleNotificationAsync\(/, 'scheduleNotificationAsync');
@@ -249,7 +247,7 @@ test('25.1 the expiry notice: only iOS, only a real build, never asks, replaces 
   assert.ok(at(/\bgetPermissionsAsync\(/, 'getPermissionsAsync') < schedule, 'the permission is checked before');
   assert.match(text, /\.(granted|status)\b|\{\s*(granted|status)\b/, 'the answer of getPermissionsAsync is used');
   assert.doesNotMatch(text, /requestPermissionsAsync/, 'it must not ask for the permission');
-  assert.match(text, /identifier:\s*['"]expiry['"]/, 'the fixed identifier replaces the notification of the last start');
+  assert.match(text, /ID = 'expiry'[\s\S]*identifier:\s*ID\b/, 'the fixed identifier replaces the notification of the last start');
   assert.match(text, /The app needs a renewal\. Open your Mac on the same Wi-Fi\./, 'the text');
   assert.match(text, /\b6\b|518_?400/, '6 days');
   const calls = ownSources().filter((f) => f.name !== 'expiryNotice.ts').flatMap((f) => (code(f.text).match(/\bscheduleExpiryNotice\(/g) ?? []).map(() => f.name));

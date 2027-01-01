@@ -4,8 +4,7 @@ import { useDbQuery, write } from '@/appDb';
 import { ExerciseList } from '@/components/ExerciseList';
 import { Button, EmptyState, Screen } from '@/components/ui';
 import type { Exercise } from '@/repo/exerciseRepo';
-import { previousSets } from '@/repo/statsRepo';
-import { addExerciseToWorkout, addSet, getWorkout } from '@/repo/workoutRepo';
+import { addExerciseToWorkout, addSetsFromLastTime, getWorkout } from '@/repo/workoutRepo';
 
 export default function AddExerciseScreen() {
   const { workoutId } = useLocalSearchParams<{ workoutId: string }>();
@@ -21,9 +20,7 @@ export default function AddExerciseScreen() {
   const select = (exercise: Exercise) => {
     if (added.current) return;
     write((env) => {
-      const id = addExerciseToWorkout(env, workoutId, exercise.id);
-      const count = Math.max(1, previousSets(env.db, exercise.id, workoutId).length);
-      for (let i = 0; i < count; i++) addSet(env, id);
+      addSetsFromLastTime(env, addExerciseToWorkout(env, workoutId, exercise.id));
     });
     added.current = true;
     close();

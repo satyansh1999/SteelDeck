@@ -1,6 +1,6 @@
 import type { Db } from '../db/db.ts';
 import { deleteRow, saveRow, type Env } from '../db/rows.ts';
-import { addExerciseToWorkout, addSet, getWorkout, startWorkout } from './workoutRepo.ts';
+import { addExerciseToWorkout, addSetsFromLastTime, getWorkout, startWorkout } from './workoutRepo.ts';
 
 export interface RoutineExercise { exerciseId: string; name: string; targetSets: number; repMin: number | null; repMax: number | null; restSeconds: number | null }
 export interface Routine { id: string; name: string; exercises: RoutineExercise[] }
@@ -42,18 +42,18 @@ export function startFromRoutine(env: Env, routineId: string, localDate: string)
   const workoutId = startWorkout(env, { name: routine.name, localDate, routineId });
   for (const e of routine.exercises) {
     const we = addExerciseToWorkout(env, workoutId, e.exerciseId, e.restSeconds);
-    for (let i = 0; i < e.targetSets; i++) addSet(env, we);
+    addSetsFromLastTime(env, we, e.targetSets);
   }
   return workoutId;
 }
 
-/** A new workout with the same exercises and the same number of sets. */
+/** A new workout with the same exercises and the same number of sets, warm-ups as last time. */
 export function repeatWorkout(env: Env, workoutId: string, localDate: string): string {
   const old = getWorkout(env.db, workoutId)!;
   const id = startWorkout(env, { name: old.name, localDate, routineId: old.routineId });
   for (const e of old.exercises) {
     const we = addExerciseToWorkout(env, id, e.exerciseId, e.restSeconds);
-    for (let i = 0; i < e.sets.length; i++) addSet(env, we);
+    addSetsFromLastTime(env, we, e.sets.filter((s) => s.setType !== 'warmup').length);
   }
   return id;
 }

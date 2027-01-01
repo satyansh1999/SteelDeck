@@ -6,13 +6,13 @@ import { after, before, test } from 'node:test';
 import { PKG, clearLog, fatalErrors, isRunning, screenshot, tap } from './device.mjs';
 import { adb } from './lib.mjs';
 import {
-  button, byId, density, field, goBack, hideKeyboard, label, nameIn, openTab, press, reveal, row, rows, search, startApp,
+  button, byId, choose, density, field, goBack, hideKeyboard, label, nameIn, openTab, press, reveal, row, rows, search, startApp,
   tab, typeInto, until, view,
 } from './ui.mjs';
 import {
-  alarmAt, alarms, answer, answerButton, exerciseMenu, fromDisk, gone, inOrder, installFastDump, keepFreshDb, longPress,
-  nameBeside, noAlarm, notified, onDisk, openLink, openWorkout, phoneNow, pick, pickExercise, poll, prepare,
-  removeFastDump, restOnScreen, setMenu, shows, storedRest, tapId, textOf, tick, toSeconds,
+  answer, answerButton, exerciseMenu, fromDisk, gone, inOrder, installFastDump, keepFreshDb, longPress,
+  nameBeside, onDisk, openLink, openWorkout, pick, pickExercise, poll, prepare,
+  removeFastDump, setMenu, shows, tapId, textOf, tick, toSeconds,
 } from './workout.mjs';
 
 const PERMISSION = 'android.permission.POST_NOTIFICATIONS';
@@ -304,6 +304,8 @@ check('13.2 and 13.3 a new exercise from the picker, and no archived ones in it'
   await press('New exercise');
   await until('the form with the field "Name"', field('Name'));
   await typeInto('Name', 'Landmine press');
+  await choose('main-', 'shoulders');
+  await choose('equipment-', 'barbell');
   await press('Save');
   await until('saving returns to the picker', (list) => field('Search')(list) && !field('Name')(list));
   await pickExercise('Landmine press');
@@ -437,111 +439,7 @@ check('15.4 the summary has the right numbers and keeps the note', async () => {
   await onDisk('the note', [{ notes: 'Felt good', ended: 1 }], 'SELECT notes, ended_at IS NOT NULL AS ended FROM workouts');
 });
 
-// ---- Steps 16 and 17 ----
-
-check('17.1 the rest of the exercise, else the setting, else 120 s', async () => {
-  const exercises = [{ ex: BENCH, rest: 90, sets: [{ w: 60, r: 8 }] }, { ex: DIP, sets: [{ r: 8 }] }];
-  prepare((db) => { db.setting('rest_default', '150'); db.workout(open(...exercises)); });
-  await openWorkout();
-  await tick('e1-s1');
-  await restOnScreen(await storedRest((r) => r.totalS === 90));
-  await tick('e2-s1');
-  await restOnScreen(await storedRest((r) => r.totalS === 150));
-  prepare((db) => db.workout(open(...exercises)));
-  await openWorkout();
-  await tick('e2-s1');
-  await restOnScreen(await storedRest((r) => r.totalS === 120));
-});
-
-check('17.2 and 17.4 the buttons change the rest and its alarm', async () => {
-  prepare((db) => db.workout(open({ ex: BENCH, rest: 90, sets: [{ w: 60, r: 8 }] })));
-  await openWorkout();
-  // The check before this one replaced the database under a running rest, so its alarm can be left.
-  const before = alarms();
-  await tick('e1-s1');
-  await poll('a new alarm replaces an old one', () => alarms().length === 1 && !before.includes(alarms()[0]));
-  const start = await storedRest();
-  const left = (start.endsAt - phoneNow()) / 1000;
-  assert.ok(left > 60 && left <= 92, `the rest must end 90 s after the tick, ${left} s are left`);
-  await alarmAt(start.endsAt);
-  await press('+15');
-  const longer = await storedRest((r) => r.endsAt === start.endsAt + 15_000);
-  await restOnScreen(longer);
-  await alarmAt(longer.endsAt);
-  await press('-15');
-  const back = await storedRest((r) => r.endsAt === start.endsAt);
-  await restOnScreen(back);
-  await alarmAt(back.endsAt);
-  await press('Skip');
-  await gone('rest-time');
-  await noAlarm();
-});
-
-check('17.3 the rest goes on while the app is closed', async () => {
-  prepare((db) => db.workout(open({ ex: BENCH, rest: 300, sets: [{ w: 60, r: 8 }] })));
-  await openWorkout();
-  await tick('e1-s1');
-  const rest = await storedRest();
-  await openWorkout(); // closes the app completely
-  await restOnScreen(rest);
-  assert.deepEqual(await storedRest(), rest, 'the stored rest must not change');
-});
-
-check('17.4 finish and discard cancel the alarm', async () => {
-  for (const end of ['Finish', 'Discard workout']) {
-    prepare((db) => db.workout(open({ ex: BENCH, rest: 300, sets: [{ w: 60, r: 8 }] })));
-    await openWorkout();
-    await tick('e1-s1');
-    await alarmAt((await storedRest()).endsAt);
-    await press(end);
-    if (end === 'Finish') await onSummary();
-    else { tap(await until('the answer "Discard"', answerButton('Discard'))); await onFirstTab(); }
-    await noAlarm();
-  }
-});
-
-check('17.4 the alarm rings with the screen off', async () => {
-  prepare((db) => db.workout(open({ ex: BENCH, rest: 12, sets: [{ w: 60, r: 8 }] })));
-  await openWorkout();
-  assert.equal(notified('Rest is over'), false, 'the message must not show before the rest');
-  await tapId('e1-s1-tick');
-  const rest = await storedRest();
-  await alarmAt(rest.endsAt);
-  adb('shell', 'input', 'keyevent', '223'); // sleep
-  try {
-    await poll('the notification "Rest is over"', () => notified('Rest is over'), 30_000);
-    assert.ok(phoneNow() >= rest.endsAt - 2000, 'it rang too early');
-  } finally {
-    adb('shell', 'input', 'keyevent', '224'); // wake up
-    adb('shell', 'wm', 'dismiss-keyguard');
-  }
-});
-
-check('17.5 the bar disappears at 0', async () => {
-  prepare((db) => db.workout(open({ ex: BENCH, rest: 8, sets: [{ w: 60, r: 8 }] })));
-  await openWorkout();
-  await tapId('e1-s1-tick');
-  await until('the rest bar', byId('rest-time'), 7000);
-  await until('the bar goes away by itself', (list) => !byId('rest-time')(list));
-  await inWorkout();
-});
-
-check('17.6 the permission is asked at the first tick, and the timer works without it', async () => {
-  prepare((db) => db.workout(open({ ex: BENCH, rest: 90, sets: [{ w: 60, r: 8 }] })));
-  try {
-    adb('shell', 'pm', 'revoke', PKG, PERMISSION);
-    adb('shell', 'pm', 'clear-permission-flags', PKG, PERMISSION, 'user-set', 'user-fixed');
-    await openWorkout(); // fails if the question covers the first tab
-    assert.equal(byId('permission_deny_button')(await view()), undefined, 'the permission must not be asked before the first tick');
-    await tapId('e1-s1-tick');
-    tap(await until('the question for the permission', (list) => list.find((n) => /^permission_deny/.test(n.id))));
-    await until('the rest bar also without the permission', byId('rest-time'));
-    await restOnScreen(await storedRest());
-    await press('Skip');
-    await gone('rest-time');
-  } finally { adb('shell', 'pm', 'grant', PKG, PERMISSION); }
-});
-
+// The rest timer of steps 16 and 17 was removed by work package W1.
 // 17.7 is in screen-on.release.mjs: a debug app of Expo always keeps the screen on.
 
 // ---- Step 18 ----
@@ -596,7 +494,7 @@ check('18.2 mistakes in a routine are refused', async () => {
   await onDisk('no second routine', [{ name: 'Push' }], 'SELECT name FROM routines');
 });
 
-check('18.3 sets stay between 1 and 10, no rest means the default', async () => {
+check('18.3 sets stay between 1 and 10, and an old rest goes when the routine is saved', async () => {
   prepare((db) => db.routine(push));
   await editPush();
   const tapTimes = async (id, times) => {
@@ -605,8 +503,6 @@ check('18.3 sets stay between 1 and 10, no rest means the default', async () => 
   };
   await tapTimes('r1-more', 3);
   await shows('r1-sets', '10');
-  await typeInto('r1-rest', '');
-  await hideKeyboard();
   await tapTimes('r2-less', 3);
   await shows('r2-sets', '1');
   await press('Save');
@@ -712,14 +608,13 @@ check('B.1 buttons are at least 48 dp high', async () => {
     const dp = (await reveal(`button "${name}"`, button(name))).height / (density() / 160);
     if (dp < 47.5) low.push(`${name}: ${dp.toFixed(1)} dp`); // half a dp for rounding to pixels
   };
-  prepare((db) => db.workout(open({ ex: BENCH, rest: 300, sets: [{ w: 60, r: 8 }] })));
+  prepare((db) => db.workout(open(bench({ w: 60, r: 8 }))));
   await startApp();
   await measure('Continue');
   await press('Continue');
   await inWorkout();
   await tick('e1-s1');
-  await until('the rest bar', byId('rest-time'));
-  for (const name of ['Finish', '-15', '+15', 'Skip', 'Add exercise']) await measure(name);
+  for (const name of ['Finish', 'Add exercise']) await measure(name);
   await press('Finish');
   await onSummary();
   await measure('Done');
@@ -736,7 +631,7 @@ for (const [mode, night] of [['light', 'no'], ['dark', 'yes']]) {
     await startApp();
     shot(`${mode}-first-tab-empty`);
     prepare((db) => {
-      db.routine({ ...push, exercises: [{ ex: BENCH, sets: 3, rest: 300 }, { ex: DIP, sets: 2 }, { ex: 'ex-plank', sets: 1 }] });
+      db.routine({ ...push, exercises: [{ ex: BENCH, sets: 3 }, { ex: DIP, sets: 2 }, { ex: 'ex-plank', sets: 1 }] });
       db.workout(earlier(bench({ w: 60, r: 8 }, { w: 62.5, r: 6 }), { ex: DIP, sets: [{ r: 11 }] }, { ex: 'ex-plank', sets: [{ s: 45 }] }));
     });
     await startApp();
@@ -749,8 +644,7 @@ for (const [mode, night] of [['light', 'no'], ['dark', 'yes']]) {
     await inWorkout();
     await tick('e1-s1');
     await tick('e1-s2');
-    await until('the rest bar', byId('rest-time'));
-    shot(`${mode}-workout-rest`);
+    shot(`${mode}-workout-ticked`);
     await tapId('e1-menu');
     await until('the exercise menu', button('Exercise history'));
     shot(`${mode}-action-sheet`);

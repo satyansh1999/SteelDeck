@@ -173,16 +173,18 @@ export async function turnTo(button, year, month) {
 const inFront = () => adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity[:=].*?([\w.]+\/[\w.$]+)/)?.[1] ?? '';
 
 export const removeCachedBackups = () => adb('shell', `run-as ${PKG} sh -c 'rm -f cache/*backup*.json'`);
-/** "Save backup file", closes the share sheet, and returns the file from the cache as { name, text }. */
-export async function saveBackup() {
+/** "Save file", closes the share sheet, gives the answer, and returns the file from the cache as { name, text }. */
+export async function saveBackup(reply = 'Yes') {
   removeCachedBackups();
-  await press('Save backup file');
+  await press('Save file');
   await poll('the share sheet opens', () => /chooser|intentresolver/i.test(inFront()), 15_000);
   const files = inApp('ls', 'cache').split(/\s+/).filter((f) => f.endsWith('.json'));
   assert.deepEqual(files, [`steeldeck-backup-${today}.json`], 'the file in the cache of the app');
   const text = adbBytes('exec-out', 'run-as', PKG, 'cat', `cache/${files[0]}`).toString('utf8');
   adb('shell', 'input', 'keyevent', '4');
   await poll('the share sheet closes', () => inFront().startsWith(PKG));
+  await until('the question after the share sheet', label(/Did you save the file\?/));
+  if (reply) await press(reply);
   return { name: files[0], text };
 }
 

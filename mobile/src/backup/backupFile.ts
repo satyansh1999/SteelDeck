@@ -2,10 +2,9 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { dataChanged, env, write } from '../appDb.ts';
+import { dataChanged, env } from '../appDb.ts';
 import { localDateOf } from '../format/format.ts';
 import { exportBackup, importBackup } from './backup.ts';
-import { backupSaved } from './backupStatus.ts';
 
 const PREFIX = 'steeldeck-backup-';
 // Many years of workouts. Much larger files could use up the memory of the phone.
@@ -18,15 +17,20 @@ function removeOldFiles(): void {
   }
 }
 
-export async function shareBackup(): Promise<void> {
+/**
+ * Opens the share sheet and waits until it is closed. Returns the time of the file. Nobody can tell
+ * whether it was really saved, so this does not count as a backup: ask the user.
+ */
+export async function shareBackup(): Promise<number> {
+  const at = env.now();
   const text = exportBackup(env);
   removeOldFiles();
-  const file = new File(Paths.cache, `${PREFIX}${localDateOf(env.now())}.json`);
+  const file = new File(Paths.cache, `${PREFIX}${localDateOf(at)}.json`);
   file.create();
   await file.write(text);
   await Sharing.shareAsync(file.uri, { mimeType: 'application/json' });
   // The file stays until the next backup: the other app may still be reading it.
-  write((e) => backupSaved(e.db, e.now()));
+  return at;
 }
 
 /** Looks at the first character, so that a photo or a video is never read as text. */

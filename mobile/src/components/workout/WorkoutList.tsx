@@ -21,7 +21,7 @@ export function WorkoutList({ workoutId, exercises, header, empty, footer, ended
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // The keyboard or the rest bar made the list smaller: keep the focused field above them.
+  // The keyboard made the list smaller: keep the focused field above them.
   const showFocusedField = () => {
     const input = TextInput.State.currentlyFocusedInput();
     const scroll = list.current?.getNativeScrollRef();

@@ -1,4 +1,4 @@
-// Prepares databases and operates workouts, rests and routines, for the device checks from step 10 on.
+// Prepares databases and operates workouts and routines, for the device checks from step 10 on.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
@@ -248,41 +248,14 @@ export const nameBeside = (id, names) => (list) => {
 /** "1:02:03" or "2:03" in seconds. */
 export const toSeconds = (text) => text.match(/\d+(:\d\d)+/)[0].split(':').reduce((s, part) => s * 60 + Number(part), 0);
 
-// ---- Rest and alarm ----
+// ---- Alarms and screen ----
 
-/** The stored rest { endsAt, totalS }, as soon as it fits. */
-export async function storedRest(fits = () => true) {
-  const r = await fromDisk('a running rest', "SELECT value FROM settings WHERE key = 'rest' AND value <> ''", (x) => fits(JSON.parse(x.value)));
-  return JSON.parse(r.value);
-}
-export async function restOnScreen(rest) {
-  const text = await until('the rest bar', textOf('rest-time'));
-  const left = (rest.endsAt - phoneNow()) / 1000;
-  assert.ok(Math.abs(toSeconds(text) - left) <= 4, `the rest bar shows ${text}, but ${left.toFixed(0)} s are left`);
-}
 /** The times of the app's alarms by the clock, from `dumpsys alarm`. */
 export function alarms() {
   const found = new Map();
   const line = new RegExp(`Alarm\\{(\\w+) type [01] (?:origWhen|when) (\\d+)[^}]*\\b${PKG.replaceAll('.', '\\.')}\\}`, 'g');
   for (const [, id, when] of adb('shell', 'dumpsys', 'alarm').matchAll(line)) found.set(id, Number(when));
   return [...found.values()];
-}
-export async function alarmAt(endsAt) {
-  let now = [];
-  try {
-    await poll('', () => { now = alarms(); return now.length === 1 && Math.abs(now[0] - endsAt) <= 2000; }, 8000);
-  } catch { assert.fail(`expected one alarm at ${endsAt} (within 2 s), dumpsys alarm has: ${now.join(', ') || 'none'}`); }
-}
-export const noAlarm = () => poll('the alarm is cancelled', () => alarms().length === 0);
-
-/** Is the message in the list of notifications that show now? Old ones in the archive do not count. */
-export function notified(text) {
-  const all = adb('shell', 'dumpsys', 'notification', '--noredact').replaceAll('\r', '').split('\n');
-  const start = all.findIndex((l) => /^\s*Notification List:/.test(l));
-  if (start < 0) return false;
-  const length = all.slice(start + 1).findIndex((l) => l.trim() && !/^ {4}/.test(l));
-  const records = all.slice(start + 1, length < 0 ? undefined : start + 1 + length).join('\n').split('NotificationRecord(');
-  return records.some((r) => r.includes(`pkg=${PKG}`) && r.includes(text));
 }
 /** Does a window keep the screen on? */
 export const screenKeptOn = () => /SCREEN_BRIGHT_WAKE_LOCK\s+'WindowManager/.test(adb('shell', 'dumpsys', 'power'));

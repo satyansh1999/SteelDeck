@@ -3,14 +3,15 @@ import { StyleSheet, View } from 'react-native';
 import { useDbQuery, write } from '@/appDb';
 import { BackupSection } from '@/components/settings/BackupSection';
 import { ChoiceRow } from '@/components/settings/ChoiceRow';
+import { ExpiryRow } from '@/components/settings/ExpiryRow';
 import { SetsFields } from '@/components/settings/SetsFields';
 import { AppText, Screen } from '@/components/ui';
-import { formatDuration, formatWeight, toKg, type Unit } from '@/format/format';
+import { formatWeight, toKg, type Unit } from '@/format/format';
+import { EXPIRES } from '@/expiryNotice';
 import { changeUnit, readSettings, saveSettings, stepIndex, STEPS, type Settings } from '@/settings';
 import { space } from '@/theme';
 
 const UNITS: Unit[] = ['kg', 'lb'];
-const RESTS = [60, 90, 120, 180, 240];
 const GOALS = [1, 2, 3, 4, 5, 6, 7];
 
 const save = (change: Partial<Settings>) => write((env) => saveSettings(env.db, change));
@@ -27,7 +28,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 export default function SettingsScreen() {
   const settings = useDbQuery(readSettings);
-  const { unit, restDefault, weeklyGoal, stepKg, setsMin, setsMax } = settings;
+  const { unit, weeklyGoal, stepKg, setsMin, setsMax } = settings;
   const step = stepIndex(stepKg, unit);
   return (
     <Screen scroll>
@@ -36,14 +37,6 @@ export default function SettingsScreen() {
           choices={UNITS.map((value) => ({
             label: value, spoken: value === 'kg' ? 'Kilograms' : 'Pounds', testID: `unit-${value}`,
             selected: value === unit, onPress: () => save(changeUnit(settings, value)),
-          }))}
-        />
-      </Section>
-      <Section title="Default rest" hint="Minutes, for exercises without their own rest">
-        <ChoiceRow
-          choices={RESTS.map((value) => ({
-            label: formatDuration(value), spoken: `${value} seconds rest`, testID: `rest-${value}`,
-            selected: value === restDefault, onPress: () => save({ restDefault: value }),
           }))}
         />
       </Section>
@@ -67,6 +60,7 @@ export default function SettingsScreen() {
         <SetsFields min={setsMin} max={setsMax} onSave={(min, max) => save({ setsMin: min, setsMax: max })} />
       </Section>
       <BackupSection />
+      {EXPIRES ? <ExpiryRow /> : null}
     </Screen>
   );
 }

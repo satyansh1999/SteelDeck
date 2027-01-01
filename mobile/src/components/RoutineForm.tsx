@@ -10,7 +10,6 @@ import { saveRoutine, type Routine, type RoutineInput } from '@/repo/routineRepo
 import { space, useTheme } from '@/theme';
 
 const MAX_REPS = 999;
-const MAX_REST = 3600;
 
 const toText = (value: number | null) => (value === null ? '' : String(value));
 
@@ -26,11 +25,9 @@ function parseWhole(text: string, min: number, max: number): number | null | und
 function readEntry(entry: RoutineEntry): RoutineInput['exercises'][number] | string {
   const repMin = parseWhole(entry.from, 1, MAX_REPS);
   const repMax = parseWhole(entry.to, 1, MAX_REPS);
-  const restSeconds = parseWhole(entry.rest, 0, MAX_REST);
   if (repMin === undefined || repMax === undefined) return `Reps must be whole numbers from 1 to ${MAX_REPS}`;
   if (repMin !== null && repMax !== null && repMin > repMax) return '"From" can\'t be more than "to"';
-  if (restSeconds === undefined) return `Rest must be a whole number of seconds, at most ${MAX_REST}`;
-  return { exerciseId: entry.exerciseId, targetSets: entry.targetSets, repMin, repMax, restSeconds };
+  return { exerciseId: entry.exerciseId, targetSets: entry.targetSets, repMin, repMax, restSeconds: null };
 }
 
 interface Props {
@@ -45,7 +42,7 @@ export function RoutineForm({ routine, onDone }: Props) {
   const [name, setName] = useState(routine?.name ?? '');
   const [entries, setEntries] = useState<RoutineEntry[]>(() => (routine?.exercises ?? []).map((e, key) => ({
     key, exerciseId: e.exerciseId, name: e.name, targetSets: e.targetSets,
-    from: toText(e.repMin), to: toText(e.repMax), rest: toText(e.restSeconds),
+    from: toText(e.repMin), to: toText(e.repMax),
   })));
   const nextKey = useRef(entries.length);
   const [picking, setPicking] = useState(false);
@@ -118,7 +115,7 @@ export function RoutineForm({ routine, onDone }: Props) {
   const add = (exercise: Exercise) => {
     const key = nextKey.current++;
     setEntries((list) => [...list, {
-      key, exerciseId: exercise.id, name: exercise.name, targetSets: 3, from: '8', to: '12', rest: '',
+      key, exerciseId: exercise.id, name: exercise.name, targetSets: 3, from: '8', to: '12',
     }]);
     setListError(undefined);
     setPicking(false);

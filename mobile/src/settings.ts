@@ -2,10 +2,10 @@ import type { Db } from './db/db.ts';
 import { setSetting } from './db/rows.ts';
 import { toKg, type Unit } from './format/format.ts';
 
-export interface Settings { unit: 'kg' | 'lb'; restDefault: number; weeklyGoal: number; stepKg: number; setsMin: number; setsMax: number }
+export interface Settings { unit: 'kg' | 'lb'; weeklyGoal: number; stepKg: number; setsMin: number; setsMax: number }
 
 const KEYS: Record<keyof Settings, string> = {
-  unit: 'unit', restDefault: 'rest_default', weeklyGoal: 'weekly_goal',
+  unit: 'unit', weeklyGoal: 'weekly_goal',
   stepKg: 'step_kg', setsMin: 'sets_min', setsMax: 'sets_max',
 };
 
@@ -23,7 +23,6 @@ export function readSettings(db: Db): Settings {
   };
   return {
     unit: stored.get(KEYS.unit) === 'lb' ? 'lb' : 'kg',
-    restDefault: number('restDefault', 120),
     weeklyGoal: number('weeklyGoal', 3),
     stepKg: number('stepKg', 2.5),
     setsMin: number('setsMin', 10),

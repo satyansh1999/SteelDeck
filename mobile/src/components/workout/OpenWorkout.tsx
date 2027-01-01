@@ -5,13 +5,11 @@ import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-n
 import { write } from '@/appDb';
 import { Elapsed } from '@/components/Elapsed';
 import { AppText, Button, EmptyState, Screen } from '@/components/ui';
-import { RestBar } from '@/components/workout/RestBar';
 import { WorkoutField, type WorkoutFieldHandle } from '@/components/workout/WorkoutField';
 import { WorkoutList } from '@/components/workout/WorkoutList';
 import { deleteRow, saveRow } from '@/db/rows';
 import { finishWorkout, type Workout } from '@/repo/workoutRepo';
 import { space, useTheme } from '@/theme';
-import { useRest } from '@/timer/useRest';
 
 function KeepAwake() {
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
@@ -24,7 +22,6 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
   const router = useRouter();
   const theme = useTheme();
   const focused = useIsFocused();
-  const resting = useRest((s) => s.rest !== null);
   // Set just before the workout is finished or discarded, so that the screen keeps its content
   // while it goes away. A ref, because a state could be drawn later than the change in the database.
   const leaving = useRef<Workout | null>(null);
@@ -33,10 +30,7 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
   const name = useRef<WorkoutFieldHandle>(null);
   const workout = leaving.current ?? stored;
 
-  useEffect(() => {
-    useRest.getState().load();
-    return () => clearTimeout(wait.current);
-  }, []);
+  useEffect(() => () => clearTimeout(wait.current), []);
 
   const stopAsking = () => { asking.current = false; };
   const sayEmpty = () => Alert.alert(
@@ -55,7 +49,6 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
       stopAsking();
       throw e;
     }
-    useRest.getState().stop();
     router.replace({ pathname: '/workout/summary', params: { id } });
   };
 
@@ -91,7 +84,6 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
       leaving.current = null;
       throw e;
     }
-    useRest.getState().stop();
     router.dismissTo({ pathname: '/' });
   };
   const onDiscard = () => Alert.alert(
@@ -127,7 +119,7 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
   );
 
   return (
-    <Screen footer={resting ? <RestBar /> : undefined}>
+    <Screen>
       <Stack.Screen
         options={{
           headerRight: () => (

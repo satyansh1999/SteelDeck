@@ -2,8 +2,9 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useDbQuery } from '@/appDb';
-import { pickBackup, shareBackup } from '@/backup/backupFile';
+import { pickBackup } from '@/backup/backupFile';
 import { backupStatus, backupText } from '@/backup/backupStatus';
+import { BackupPrompt } from '@/components/settings/BackupPrompt';
 import { AppText, Button } from '@/components/ui';
 import { space, useTheme } from '@/theme';
 
@@ -43,36 +44,27 @@ export function BackupSection() {
   // The state is drawn a moment later, too late for a double tap.
   const running = useRef(false);
 
-  const run = async (action: () => Promise<string | null>, errorText: (error: unknown) => string) => {
+  const restore = async () => {
     if (running.current) return;
     running.current = true;
     setBusy(true);
     setMessage(null);
     try {
-      const text = await action();
-      if (text !== null) setMessage({ text, isError: false });
+      const count = await pickBackup();
+      if (count !== null) setMessage({ text: restoredText(count), isError: false });
     } catch (error) {
-      setMessage({ text: errorText(error), isError: true });
+      setMessage({ text: restoreError(error), isError: true });
     } finally {
       running.current = false;
       setBusy(false);
     }
   };
 
-  const save = () => run(
-    async () => { await shareBackup(); return null; },
-    () => 'The backup file could not be made. Try again',
-  );
-  const restore = () => run(async () => {
-    const count = await pickBackup();
-    return count === null ? null : restoredText(count);
-  }, restoreError);
-
   return (
     <View style={styles.section}>
       <AppText variant="heading">Backup</AppText>
       <Text testID="backup-status" style={[styles.text, { color: theme.text }]}>{backupText(status, now)}</Text>
-      <Button label="Save backup file" onPress={() => void save()} disabled={busy} />
+      <BackupPrompt place="settings" />
       <Button kind="plain" label="Restore from file" onPress={() => void restore()} disabled={busy} />
       {message ? (
         <Text accessibilityLiveRegion="polite" style={[styles.text, { color: message.isError ? theme.danger : theme.success }]}>

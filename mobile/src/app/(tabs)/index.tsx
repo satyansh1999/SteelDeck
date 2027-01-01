@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { env, useDbQuery, write } from '@/appDb';
-import { BackupReminder } from '@/components/settings/BackupReminder';
+import { BackupPrompt } from '@/components/settings/BackupPrompt';
 import { StartActiveCard } from '@/components/StartActiveCard';
 import { StartCard } from '@/components/StartCard';
 import { AppText, Button, Screen } from '@/components/ui';
@@ -86,6 +86,7 @@ export default function WorkoutScreen() {
           onPress={() => start((e, localDate) => startWorkout(e, { name: '', localDate }))}
         />
       )}
+      {active ? null : <BackupPrompt place="first-tab" />}
 
       <View style={styles.section}>
         <AppText variant="heading">Routines</AppText>
@@ -121,10 +122,6 @@ export default function WorkoutScreen() {
           />
         ))}
       </View>
-
-      {active ? null : (
-        <BackupReminder onPress={() => { if (!busy.current) router.navigate({ pathname: '/settings' }); }} />
-      )}
     </Screen>
   );
 }

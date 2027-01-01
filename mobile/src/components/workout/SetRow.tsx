@@ -23,7 +23,6 @@ type Props = {
   tracking: Tracking;
   previous?: PreviousSet;
   unit: Unit;
-  onCompleted?: () => void;
   /** The time that a tick stores. Left out: now. */
   completedAt?: number;
   /** Start of the testIDs, for example "e1-s1". */
@@ -40,7 +39,7 @@ function previousText(previous: PreviousSet | undefined, tracking: Tracking, uni
   return previous.weightKg === null ? `${previous.reps} reps` : `${fromKg(previous.weightKg, unit)} x ${previous.reps}`;
 }
 
-export function SetRow({ set, label, tracking, previous, unit, onCompleted, completedAt, testID, showRpe = false, ref }: Props) {
+export function SetRow({ set, label, tracking, previous, unit, completedAt, testID, showRpe = false, ref }: Props) {
   const theme = useTheme();
   const [sheet, setSheet] = useState<'type' | 'rpe' | null>(null);
   const drafts = useSetDrafts(set, tracking, unit);
@@ -74,7 +73,6 @@ export function SetRow({ set, label, tracking, previous, unit, onCompleted, comp
     if (done) return;
     Keyboard.dismiss();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    onCompleted?.();
   };
 
   const copyPrevious = () => {

@@ -126,6 +126,8 @@ check('9.3 a name that exists is refused, also in other case', async () => {
   await openList();
   await openForm();
   await typeInto('Name', 'bench PRESS');
+  await choose('main-', 'chest');
+  await choose('equipment-', 'barbell');
   await press('Save');
   await reveal('the error for a name that exists', label(/There is already an exercise with this name/));
   await reveal('the field "Name" (still on the form)', field('Name'));
