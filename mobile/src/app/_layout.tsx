@@ -4,6 +4,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { initDatabase } from '@/appDb';
+import { scheduleExpiryNotice } from '@/expiryNotice';
 import { space, useTheme } from '@/theme';
 
 /** From the list of a workout, which is a modal, the form opens as a modal above it. */
@@ -33,6 +34,8 @@ export default function RootLayout() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(theme.background).catch(() => {});
   }, [theme.background]);
+
+  useEffect(() => { void scheduleExpiryNotice(); }, []);
 
   if (error !== null) {
     return (

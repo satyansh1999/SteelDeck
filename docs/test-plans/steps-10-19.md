@@ -50,7 +50,7 @@ running: `node --test verify/step10-19.device.mjs`.
 | 17.4 | Alarm | the alarm is scheduled for the end; +15 moves it; Skip, Finish and Discard cancel it; it fires with the screen off |
 | 17.5 | End | at 0 the bar disappears by itself |
 | 17.6 | Permission | asked when the first set ever is ticked, not at the start. Without it the timer still works |
-| 17.7 | Screen | stays on while the workout screen is open, and not on other tabs. On the release APK (`verify/step17.release.mjs`): a debug app of Expo always keeps the screen on |
+| 17.7 | Screen | stays on while the workout screen is open, and not on other tabs. On the release APK (`verify/screen-on.release.mjs`): a debug app of Expo always keeps the screen on |
 | 18.1 | Create | "Push" with three exercises, new order, saved: opened again, the order is right |
 | 18.2 | Errors | "Enter a name", "Add at least one exercise", and "from" larger than "to" is refused |
 | 18.3 | Limits | sets stay between 1 and 10; an empty rest means the default |

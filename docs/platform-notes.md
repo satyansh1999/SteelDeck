@@ -28,7 +28,7 @@ not been changed.
 | P2 | File names `ironbook-...apk`, `ironbook-backup-...json`, folder `ironbook-release` | `steeldeck-...` | 24, 25 |
 | P3 | Same name inside | The database `ironbook.db` and the backup mark `app: 'ironbook'` were kept: the copied core and its tests stay unchanged, and nobody sees them | 04, 24 |
 | P4 | `npx expo run:android` | On Windows `tools/build-debug.sh`, then `npx expo start` | every step |
-| P5 | `npm run check` passes completely | 55 of 56 on Windows until step 16, later 62 of 63 (see M5) | every step |
+| P5 | `npm run check` passes completely | 55 of 56 on Windows until step 16, 62 of 63 from step 16, 70 of 71 from step 24 (see M5) | every step |
 | P6 | `reference/` is in the folder above `mobile/` | It is in `../Ironbook-plan/reference` | 04 and later copies |
 | P7 | `tools/build-apk.sh` as given | Rewritten: runs on Windows too, and `STEELDECK_KEY=debug` for tests | 03, 25 |
 | P8 | Visual QA with an iPhone 17 Pro simulator and Maestro | Android 15 emulator `steeldeck`, driven by `verify/*.device.mjs` | every screen, 39 |
@@ -37,6 +37,9 @@ not been changed.
 | P11 | Step 21: a new date moves `local_date`, `started_at` and `ended_at` | Also `completed_at` of the sets, because `sessionPoints` in `strength.ts` sorts by it; else a moved workout is in the wrong place in charts and records | 21, 27, 28 |
 | P12 | Step 23: `Chip` for choices, `getSetting` for each key | Own `ChoiceRow`, 48 high, as `Chip` is 36; one query for all keys; the weight step changes along with the unit | 23 |
 | P13 | Step 24: `file.write(text)` | It returns a promise in SDK 58, so it is awaited | 24, 37 |
+| P14 | Step 13: "New exercise" in the picker opens `exercise/edit` | It opens as a modal (`fromModal`), because the picker is one. Else expo-router warns, and the warning covers "Save" in a debug app | 13 |
+| P15 | Step 20: whole numbers for the volume in the history | Also in the summary of step 15 (`format/volume.ts`), so that both screens show the same number | 15, 20 |
+| P16 | Steps 17 and 21: see that the screen stays on, or may turn off | Only true in a release app: a debug app of Expo always keeps the screen on. `verify/screen-on.release.mjs` checks the release APK | 17, 21 |
 
 ## Worth changing in the plan repository one day
 Your decision; nothing was done.

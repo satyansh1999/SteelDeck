@@ -542,7 +542,7 @@ check('17.6 the permission is asked at the first tick, and the timer works witho
   } finally { adb('shell', 'pm', 'grant', PKG, PERMISSION); }
 });
 
-// 17.7 is in step17.release.mjs: a debug app of Expo always keeps the screen on.
+// 17.7 is in screen-on.release.mjs: a debug app of Expo always keeps the screen on.
 
 // ---- Step 18 ----
 
