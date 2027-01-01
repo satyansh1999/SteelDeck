@@ -1,3 +1,4 @@
+export { ActionSheet } from '@/components/ui/ActionSheet';
 export { AppText } from '@/components/ui/AppText';
 export { Button } from '@/components/ui/Button';
 export { Card } from '@/components/ui/Card';

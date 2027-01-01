@@ -6,6 +6,12 @@ import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { initDatabase } from '@/appDb';
 import { space, useTheme } from '@/theme';
 
+/** From the list of a workout, which is a modal, the form opens as a modal above it. */
+function editOptions({ route }: { route: { params?: object } }): { title: string; presentation: 'modal' | 'card' } {
+  const fromModal = route.params !== undefined && 'fromModal' in route.params;
+  return { title: 'Exercise', presentation: fromModal ? 'modal' : 'card' };
+}
+
 export default function RootLayout() {
   const [error] = useState(() => {
     try { initDatabase(); return null; } catch (e) { return String(e); }
@@ -43,7 +49,11 @@ export default function RootLayout() {
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="exercise/[id]" options={{ title: 'Exercise' }} />
-        <Stack.Screen name="exercise/edit" options={{ title: 'Exercise' }} />
+        <Stack.Screen name="exercise/edit" options={editOptions} />
+        <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
+        <Stack.Screen name="workout/add-exercise" options={{ title: 'Add exercise', presentation: 'modal' }} />
+        <Stack.Screen name="workout/summary" options={{ title: 'Summary' }} />
+        <Stack.Screen name="routine/edit" options={{ title: 'Routine' }} />
       </Stack>
     </ThemeProvider>
   );

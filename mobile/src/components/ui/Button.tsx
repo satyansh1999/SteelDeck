@@ -7,9 +7,12 @@ type Props = {
   onPress: () => void;
   kind?: 'primary' | 'plain' | 'danger';
   disabled?: boolean;
+  /** Read out instead of the label, for example "Start Push" on a button "Start". */
+  accessibilityLabel?: string;
+  testID?: string;
 };
 
-export function Button({ label, onPress, kind = 'primary', disabled = false }: Props) {
+export function Button({ label, onPress, kind = 'primary', disabled = false, accessibilityLabel = label, testID }: Props) {
   const theme = useTheme();
   const look = {
     primary: { box: { backgroundColor: theme.accent, borderColor: theme.accent }, text: theme.onAccent },
@@ -21,7 +24,8 @@ export function Button({ label, onPress, kind = 'primary', disabled = false }: P
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
       accessibilityState={{ disabled }}
       style={({ pressed }) => [styles.button, look.box, pressed && styles.pressed, disabled && styles.disabled]}
     >

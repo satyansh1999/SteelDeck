@@ -11,9 +11,11 @@ type Props = {
   numeric?: boolean;
   multiline?: boolean;
   placeholder?: string;
+  onBlur?: () => void;
+  testID?: string;
 };
 
-export function Field({ label, value, onChangeText, error, numeric = false, multiline = false, placeholder }: Props) {
+export function Field({ label, value, onChangeText, error, numeric = false, multiline = false, placeholder, onBlur, testID }: Props) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? theme.danger : focused ? theme.accent : theme.border;
@@ -24,7 +26,8 @@ export function Field({ label, value, onChangeText, error, numeric = false, mult
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={() => { setFocused(false); onBlur?.(); }}
+        testID={testID}
         accessibilityLabel={label}
         placeholder={placeholder}
         placeholderTextColor={theme.textDim}
