@@ -19,6 +19,7 @@ not been changed.
 | M10 | `verify/` | Written for both, but never run on a Mac. |
 | M11 | iPhone checks of steps 20-25 | Restore a backup with non-English names (iOS guesses the encoding of a file), see the questions appear after a menu closes, and the "expiry" notice six days after a build. |
 | M12 | Bash 3.2 of macOS | An empty list with `set -u` stops a script there. Write `${LIST[@]+"${LIST[@]}"}`, as the build scripts do. |
+| M13 | Type errors about `'/'` after files were moved while Metro runs | Seen on Windows: `.expo/types/router.d.ts` then lists `/index`. Restart Metro; the code is right. |
 
 ## Where SteelDeck differs from the plan
 | # | The plan says | SteelDeck | Matters in |
