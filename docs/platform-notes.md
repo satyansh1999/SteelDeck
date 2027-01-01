@@ -17,6 +17,8 @@ not been changed.
 | M8 | Signing key `~/keys/steeldeck.jks` | Copy it with its password, or the installed app can't be updated. |
 | M9 | Line ends | `.gitattributes` keeps `*.sh` on LF. Nothing to do. |
 | M10 | `verify/` | Written for both, but never run on a Mac. |
+| M11 | iPhone checks of steps 20-25 | Restore a backup with non-English names (iOS guesses the encoding of a file), see the questions appear after a menu closes, and the "expiry" notice six days after a build. |
+| M12 | Bash 3.2 of macOS | An empty list with `set -u` stops a script there. Write `${LIST[@]+"${LIST[@]}"}`, as the build scripts do. |
 
 ## Where SteelDeck differs from the plan
 | # | The plan says | SteelDeck | Matters in |
@@ -31,6 +33,9 @@ not been changed.
 | P8 | Visual QA with an iPhone 17 Pro simulator and Maestro | Android 15 emulator `steeldeck`, driven by `verify/*.device.mjs` | every screen, 39 |
 | P9 | Step 06: `Field`, `Button`, `Chip` with fixed props | Optional `testID`; `Field` also `onBlur`, `Button` also `accessibilityLabel`, needed from step 12 on | 06 |
 | P10 | Step 17: date trigger | Also `delivery: 'alarmClock'`, so that the alarm is on time; Android shows an alarm icon during a rest | 17 |
+| P11 | Step 21: a new date moves `local_date`, `started_at` and `ended_at` | Also `completed_at` of the sets, because `sessionPoints` in `strength.ts` sorts by it; else a moved workout is in the wrong place in charts and records | 21, 27, 28 |
+| P12 | Step 23: `Chip` for choices, `getSetting` for each key | Own `ChoiceRow`, 48 high, as `Chip` is 36; one query for all keys; the weight step changes along with the unit | 23 |
+| P13 | Step 24: `file.write(text)` | It returns a promise in SDK 58, so it is awaited | 24, 37 |
 
 ## Worth changing in the plan repository one day
 Your decision; nothing was done.
