@@ -33,7 +33,7 @@ function bestSet(sets: WorkoutSet[], tracking: Tracking): WorkoutSet | null {
   return best;
 }
 
-function describe(set: WorkoutSet, tracking: Tracking, unit: Unit): string {
+export function describe(set: WorkoutSet, tracking: Tracking, unit: Unit): string {
   if (tracking === 'duration') return formatDuration(set.durationS ?? 0);
   const weight = set.weightKg ?? 0;
   const reps = set.reps ?? 0;

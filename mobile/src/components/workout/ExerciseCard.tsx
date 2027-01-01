@@ -7,10 +7,11 @@ import { ActionSheet, AppText, Button, Card } from '@/components/ui';
 import { ExerciseNote } from '@/components/workout/ExerciseNote';
 import { SetColumns } from '@/components/workout/SetColumns';
 import { SetRow, type SetRowHandle } from '@/components/workout/SetRow';
-import { deleteRow, getSetting } from '@/db/rows';
+import { deleteRow } from '@/db/rows';
 import { useUnit } from '@/hooks/useUnit';
 import { previousSets } from '@/repo/statsRepo';
 import { addSet, moveExercise, type WorkoutExercise, type WorkoutSet } from '@/repo/workoutRepo';
+import { readSettings } from '@/settings';
 import { space, useTheme } from '@/theme';
 import { restSecondsFor } from '@/timer/restTimer';
 import { useRest } from '@/timer/useRest';
@@ -20,10 +21,12 @@ type Props = {
   workoutId: string;
   /** Place in the list, from 1. */
   index: number;
+  /** The end of an old workout that is being corrected. Left out while the workout is open. */
+  endedAt?: number;
 };
 
 /** Only working sets are numbered. */
-function setLabels(sets: WorkoutSet[]): string[] {
+export function setLabels(sets: WorkoutSet[]): string[] {
   let n = 0;
   return sets.map((set) => {
     if (set.setType === 'warmup') return 'W';
@@ -33,7 +36,7 @@ function setLabels(sets: WorkoutSet[]): string[] {
   });
 }
 
-export function ExerciseCard({ exercise, workoutId, index }: Props) {
+export function ExerciseCard({ exercise, workoutId, index, endedAt }: Props) {
   const theme = useTheme();
   const router = useRouter();
   const unit = useUnit();
@@ -41,7 +44,7 @@ export function ExerciseCard({ exercise, workoutId, index }: Props) {
   const [noteAsked, setNoteAsked] = useState(0);
   const lastRow = useRef<SetRowHandle>(null);
   const previous = useDbQuery((db) => previousSets(db, exercise.exerciseId, workoutId), [exercise.exerciseId, workoutId]);
-  const defaultRest = useDbQuery((db) => Number(getSetting(db, 'rest_default') ?? 120));
+  const defaultRest = useDbQuery((db) => readSettings(db).restDefault);
 
   const { id, name, sets } = exercise;
   const labels = setLabels(sets);
@@ -102,7 +105,9 @@ export function ExerciseCard({ exercise, workoutId, index }: Props) {
           tracking={exercise.tracking}
           previous={previous[i]}
           unit={unit}
-          onCompleted={startRest}
+          // An old workout starts no rest, and leaves the rest of an open one alone.
+          onCompleted={endedAt === undefined ? startRest : undefined}
+          completedAt={endedAt}
           showRpe={showRpe}
           testID={`e${index}-s${i + 1}`}
         />

@@ -8,7 +8,7 @@ import { columns } from '@/components/workout/SetColumns';
 import { useSetDrafts } from '@/components/workout/SetDrafts';
 import { SetInput } from '@/components/workout/SetInput';
 import type { Tracking } from '@/data/muscles';
-import { deleteRow, type Env } from '@/db/rows';
+import { deleteRow, saveRow, type Env } from '@/db/rows';
 import { formatDuration, fromKg, type Unit } from '@/format/format';
 import type { PreviousSet } from '@/repo/statsRepo';
 import { setCompleted, updateSet, type SetType, type WorkoutSet } from '@/repo/workoutRepo';
@@ -24,6 +24,8 @@ type Props = {
   previous?: PreviousSet;
   unit: Unit;
   onCompleted?: () => void;
+  /** The time that a tick stores. Left out: now. */
+  completedAt?: number;
   /** Start of the testIDs, for example "e1-s1". */
   testID: string;
   /** Keeps room for the RPE, if any set of the exercise has one. */
@@ -38,7 +40,7 @@ function previousText(previous: PreviousSet | undefined, tracking: Tracking, uni
   return previous.weightKg === null ? `${previous.reps} reps` : `${fromKg(previous.weightKg, unit)} x ${previous.reps}`;
 }
 
-export function SetRow({ set, label, tracking, previous, unit, onCompleted, testID, showRpe = false, ref }: Props) {
+export function SetRow({ set, label, tracking, previous, unit, onCompleted, completedAt, testID, showRpe = false, ref }: Props) {
   const theme = useTheme();
   const [sheet, setSheet] = useState<'type' | 'rpe' | null>(null);
   const drafts = useSetDrafts(set, tracking, unit);
@@ -59,6 +61,8 @@ export function SetRow({ set, label, tracking, previous, unit, onCompleted, test
       write((env) => {
         if (Object.keys(changes).length > 0) updateSet(env, set.id, changes);
         setCompleted(env, set.id, !done);
+        // In an old workout the set was done back then. The charts sort by this time.
+        if (!done && completedAt !== undefined) saveRow(env, 'workout_sets', { id: set.id, completed_at: completedAt });
       });
     } catch (e) {
       // Nothing was written. The typed text stays in the fields.

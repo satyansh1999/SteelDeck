@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TextInput, type TextInputInstance } from 'react-native';
 import { write } from '@/appDb';
+import { useTypedText } from '@/components/workout/TypedText';
 import { saveRow } from '@/db/rows';
 import { radius, space, useTheme } from '@/theme';
 
@@ -43,6 +44,10 @@ export function ExerciseNote({ workoutExerciseId, notes, asked, onEmpty, testID 
   const saveRest = useRef(save);
   useEffect(() => { saveRest.current = save; });
   useEffect(() => () => saveRest.current(), []);
+  useTypedText(() => {
+    save();
+    change(null);
+  });
 
   return (
     <TextInput

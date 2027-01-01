@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { write } from '@/appDb';
+import { useTypedText } from '@/components/workout/TypedText';
 import type { Tracking } from '@/data/muscles';
 import { fromKg, parseNumber, toKg, type Unit } from '@/format/format';
 import { updateSet, type SetPatch, type WorkoutSet } from '@/repo/workoutRepo';
@@ -73,6 +74,10 @@ export function useSetDrafts(set: WorkoutSet, tracking: Tracking, unit: Unit) {
     };
   });
   useEffect(() => () => saveRest.current(), []);
+  useTypedText(() => {
+    saveRest.current();
+    clear();
+  });
 
   const stored: Record<SetField, number | null> = {
     weight: set.weightKg === null ? null : fromKg(set.weightKg, unit),

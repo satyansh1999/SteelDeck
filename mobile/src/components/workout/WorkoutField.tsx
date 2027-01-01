@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Field } from '@/components/ui';
+import { useTypedText } from '@/components/workout/TypedText';
 
 export interface WorkoutFieldHandle {
   /** Saves what was typed, without waiting for the blur. */
@@ -34,6 +35,7 @@ export function WorkoutField({ label, saved, onSave, multiline, placeholder, ref
   const latest = useRef(flush);
   useEffect(() => { latest.current = flush; });
   useEffect(() => () => latest.current(), []);
+  useTypedText(flush);
   useImperativeHandle(ref, () => ({ flush: () => latest.current() }), []);
 
   return (

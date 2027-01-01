@@ -7,7 +7,8 @@ import { AppText, Button, Card, EmptyState, Screen } from '@/components/ui';
 import { countedSets, WorkoutBestSets } from '@/components/workout/WorkoutBestSets';
 import { WorkoutField, type WorkoutFieldHandle } from '@/components/workout/WorkoutField';
 import { saveRow } from '@/db/rows';
-import { formatDuration, formatWeight } from '@/format/format';
+import { formatDuration } from '@/format/format';
+import { formatVolume } from '@/format/volume';
 import { useUnit } from '@/hooks/useUnit';
 import { routineFromWorkout } from '@/repo/routineRepo';
 import { getWorkout } from '@/repo/workoutRepo';
@@ -72,7 +73,7 @@ export default function SummaryScreen() {
         <View style={styles.totals}>
           <Total label="Duration" value={formatDuration((workout.endedAt - workout.startedAt) / 1000)} testID="summary-duration" />
           <Total label="Sets" value={String(sets.length)} testID="summary-sets" />
-          <Total label="Volume" value={formatWeight(volumeKg, unit)} testID="summary-volume" />
+          <Total label="Volume" value={formatVolume(volumeKg, unit)} testID="summary-volume" />
         </View>
       </Card>
       <WorkoutField

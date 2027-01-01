@@ -10,9 +10,11 @@ interface Props {
   header: ReactElement;
   empty: ReactElement;
   footer?: ReactElement;
+  /** Only for an old workout, see ExerciseCard. */
+  endedAt?: number;
 }
 
-export function WorkoutList({ workoutId, exercises, header, empty, footer }: Props) {
+export function WorkoutList({ workoutId, exercises, header, empty, footer, endedAt }: Props) {
   const list = useRef<FlatList<WorkoutExercise>>(null);
   const offset = useRef(0);
   const height = useRef(0);
@@ -46,7 +48,7 @@ export function WorkoutList({ workoutId, exercises, header, empty, footer }: Pro
       contentContainerStyle={styles.content}
       data={exercises}
       keyExtractor={(exercise) => exercise.id}
-      renderItem={({ item, index }) => <ExerciseCard exercise={item} workoutId={workoutId} index={index + 1} />}
+      renderItem={({ item, index }) => <ExerciseCard exercise={item} workoutId={workoutId} index={index + 1} endedAt={endedAt} />}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       ListFooterComponent={footer}
