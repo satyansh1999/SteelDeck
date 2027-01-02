@@ -65,7 +65,7 @@ Next versions:
 | 26 to 30 | 9 of 9 static, 22 checks on the emulator, 3 of 3 on the release app, looked at in light and dark |
 | UX package 1 | 4 of 4 static, 17 of 17 on the emulator |
 | Color themes | 6 of 6 unit, 2 of 2 static, 8 of 8 on the emulator, 1 of 1 on the release app, all five looked at in light and dark. Also run again: 7.3, 21.2, 23.1, 23.2, 24.2, 24.6 |
-| Version 2.0 | 12 of 12 static, all unit tests except the known one; on the emulator all of V.20 to V.30, looked at in light, dark, small with large text and in all 13 themes. Of the older checks those of changed screens: steps 06 to 09 (18), 10 to 19 (35), 20 to 25 (32), UX package 1 (16), themes (6). R01 and most of steps 26 to 30 were not run again |
+| Version 2.0 | 12 of 12 static, all unit tests except the known one; on the emulator all of V.20 to V.30, looked at in light, dark, small with large text and in all 13 themes. Of the older checks those of changed screens: steps 06 to 09 (18), 10 to 19 (33), 20 to 25 (32), UX package 1 (16), themes (6). Also K.10 to K.17 and, of steps 26 to 30, 27.1, 29.3 and 30.1. R01 and the rest of steps 26 to 30 were not run again. The release app 2.0.0 is not built or checked yet |
 
 The static checks of a batch describe the repository at that batch. Later steps move more tests up,
 so the older ones report "missing" files and another number of tests. Use those of the newest batch.
