@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions, type StyleProp, type ViewStyle } from 'react-native';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, useCaret, useTheme } from '@/theme';
 
 type Props = {
   value: string;
@@ -21,6 +21,7 @@ type Props = {
  */
 export function SetInput({ value, onChangeText, onBlur, label, keyboardType, placeholder, testID, style }: Props) {
   const theme = useTheme();
+  const caret = useCaret();
   const [focused, setFocused] = useState(false);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const closed = Platform.OS === 'android' && !focused;
@@ -40,13 +41,13 @@ export function SetInput({ value, onChangeText, onBlur, label, keyboardType, pla
           keyboardType={keyboardType}
           placeholder={placeholder}
           placeholderTextColor={theme.textDim}
-          selectionColor={theme.accent}
+          {...caret}
           selectTextOnFocus
           maxLength={7}
           maxFontSizeMultiplier={1.2}
           style={[
             styles.input,
-            { color: theme.text, backgroundColor: theme.card, borderColor: focused ? theme.accent : theme.border },
+            { color: theme.text, backgroundColor: theme.background, borderColor: focused ? theme.accent : theme.outline },
           ]}
         />
       </View>

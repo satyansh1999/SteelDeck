@@ -1,14 +1,21 @@
-import { useRouter } from 'expo-router';
 import { ExerciseList } from '@/components/ExerciseList';
-import { Button, Screen } from '@/components/ui';
+import { Button, Fab, Screen, useFabScroll } from '@/components/ui';
+import { useOpen } from '@/hooks/useOpen';
+import { useScreenReader } from '@/hooks/useScreenReader';
 
 export default function ExercisesScreen() {
-  const router = useRouter();
+  const open = useOpen();
+  const scroll = useFabScroll();
+  const reader = useScreenReader();
+  const create = () => open('/exercise/edit');
   return (
-    <Screen footer={<Button label="New exercise" onPress={() => router.push({ pathname: '/exercise/edit' })} />}>
+    <Screen fab={reader ? null : <Fab testID="new-exercise" icon="add" label="New exercise" onPress={create} scroll={scroll} />}>
       <ExerciseList
         includeArchived
-        onSelect={(exercise) => router.push({ pathname: '/exercise/[id]', params: { id: exercise.id } })}
+        fabScroll={scroll}
+        // Read after the whole list, a floating button is hard to find. So it stands above the list then.
+        between={reader ? <Button testID="new-exercise" label="New exercise" onPress={create} /> : null}
+        onSelect={(exercise) => open({ pathname: '/exercise/[id]', params: { id: exercise.id } })}
       />
     </Screen>
   );

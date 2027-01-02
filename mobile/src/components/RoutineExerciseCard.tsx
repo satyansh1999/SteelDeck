@@ -38,7 +38,7 @@ function IconButton({ icon, label, testID, onPress, disabled = false, danger = f
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.iconButton,
-        { borderColor: theme.border },
+        { borderColor: theme.outline },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}

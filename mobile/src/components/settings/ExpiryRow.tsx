@@ -1,15 +1,13 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { announce } from '@/announce';
 import { useDbQuery } from '@/appDb';
-import { AppText } from '@/components/ui';
+import { SettingRow } from '@/components/settings/SettingRow';
 import { expiryNoticeOn, setExpiryNotice } from '@/expiryNotice';
-import { space, useTheme } from '@/theme';
 
-const LABEL = 'Remind me before the app expires';
+const REFUSED = 'Allow notifications in the iPhone settings first.';
 
 /** Only on an iPhone with a build that expires. */
 export function ExpiryRow() {
-  const theme = useTheme();
   const on = useDbQuery(expiryNoticeOn);
   const [refused, setRefused] = useState(false);
   const running = useRef(false);
@@ -20,27 +18,14 @@ export function ExpiryRow() {
     const saved = await setExpiryNotice(value);
     running.current = false;
     setRefused(value && !saved);
+    if (value && !saved) announce(REFUSED);
   };
 
   return (
-    <View style={styles.section}>
-      <View style={styles.row}>
-        <AppText style={styles.label}>{LABEL}</AppText>
-        <Switch
-          testID="expiry-notice"
-          value={on}
-          onValueChange={(value) => void change(value)}
-          accessibilityLabel={LABEL}
-          trackColor={{ true: theme.accent, false: theme.border }}
-        />
-      </View>
-      {refused ? <AppText variant="small" style={{ color: theme.danger }}>Allow notifications in the iPhone settings first.</AppText> : null}
-    </View>
+    <SettingRow
+      testID="expiry-notice" icon="notifications-outline" title="Remind me before the app expires"
+      detail={refused ? REFUSED : undefined} detailTone="danger"
+      toggle={{ value: on, onChange: (value) => void change(value) }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  section: { gap: space.s },
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m },
-  label: { flex: 1 },
-});

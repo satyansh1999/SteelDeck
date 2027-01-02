@@ -447,7 +447,7 @@ check('15.4 the summary has the right numbers and keeps the note', async () => {
 const push = { id: 'r', name: 'Push', exercises: [{ ex: BENCH, sets: 9, rest: 90 }, { ex: DIP, sets: 2 }] };
 async function editPush() {
   await startApp();
-  await press('Edit Push');
+  await tapId('routine-r');
   await until('the routine form', field('Name'));
 }
 
@@ -467,7 +467,7 @@ check('18.1 a routine is created with its order', async () => {
   const row3 = (ex) => ({ ex, sets: 3, lo: 8, hi: 12, rest: null });
   await onDisk('the routine', [row3(BENCH), row3(FLY), row3(DIP)], ROUTINE, 'Push');
   await reveal('the exercises on the card', label(/Bench press, Cable fly, Dip/));
-  await press('Edit Push');
+  tap(await reveal('the new routine', (list) => list.find((n) => /^routine-/.test(n.id ?? ''))));
   await until('the routine form', field('Name'));
   const names = ['Bench press', 'Cable fly', 'Dip'];
   assert.deepEqual(await inOrder((n) => names.find((name) => nameIn(name).test(n.text || n.desc))), names, 'order in the form');
@@ -523,7 +523,7 @@ check('18.4 delete asks first and keeps old workouts', async () => {
   }
   await onFirstTab();
   await reveal('the old workout is still offered', button('Repeat Earlier'));
-  assert.equal(button('Edit Push')(await view()), undefined, 'the routine must be gone');
+  assert.equal(byId('routine-r')(await view()), undefined, 'the routine must be gone');
 });
 
 check('18.5 leaving the form without "Save" changes nothing', async () => {
@@ -535,7 +535,7 @@ check('18.5 leaving the form without "Save" changes nothing', async () => {
   await shows('r1-sets', '8');
   await goBack();
   await onFirstTab();
-  await reveal('"Push" with its old name', button('Edit Push'));
+  await reveal('"Push" with its old name', byId('routine-r'));
   await onDisk('the routine as before', [{ ex: BENCH, sets: 9, lo: 8, hi: 12, rest: 90 }, { ex: DIP, sets: 2, lo: 8, hi: 12, rest: null }], ROUTINE, 'Push');
 });
 
@@ -636,7 +636,7 @@ for (const [mode, night] of [['light', 'no'], ['dark', 'yes']]) {
     });
     await startApp();
     shot(`${mode}-first-tab-routines`);
-    await press('Edit Push');
+    await tapId('routine-r');
     await until('the routine form', field('Name'));
     shot(`${mode}-routine-form`);
     await goBack();

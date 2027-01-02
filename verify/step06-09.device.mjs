@@ -53,7 +53,7 @@ after(() => {
   }
 });
 
-check('7.3 all five tabs open and show their title', async () => {
+check('7.3 all four tabs open and show their title, and the gear opens the settings', async () => {
   await startApp();
   for (const name of ['History', 'Progress', 'Exercises', 'Settings', 'Workout']) await openTab(name);
 });

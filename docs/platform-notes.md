@@ -19,6 +19,8 @@ not been changed.
 | M10 | `verify/` | Written for both, but never run on a Mac. |
 | M11 | iPhone checks of steps 20-25 and of UX package 1 | Restore a backup with non-English names (iOS guesses the encoding of a file), see the questions appear after a menu closes. The switch "Remind me before the app expires" (only with a real `BUILD_TIME`): off at first, asks for the permission, says so if refused, and the notice comes six days after a build. VoiceOver reads the messages that appear by themselves (`src/announce.ts`). |
 | M14 | iPhone checks of steps 26-30 | Tap on a chart point, the look of the charts, VoiceOver on a chart, a record and "Use". |
+| M15 | iPhone checks of v2.0 | Mode light against a dark phone (keyboard, alerts, status bar), sheets with the keyboard and with a question after them, a finger on a chart, VoiceOver on a chart and in the filter bar, the floating button and the Undo bar, the headers. |
+| M16 | `mobile/plugins/navigation-bar.js` | Android only, does nothing on iOS. It writes into the generated `MainActivity.kt`, so build again after a change. If a new Expo version changes that file, it stops with a clear message. |
 | M12 | Bash 3.2 of macOS | An empty list with `set -u` stops a script there. Write `${LIST[@]+"${LIST[@]}"}`, as the build scripts do. |
 | M13 | Type errors about `'/'` after files were moved while Metro runs | Seen on Windows: `.expo/types/router.d.ts` then lists `/index`. Restart Metro; the code is right. |
 
@@ -56,6 +58,10 @@ not been changed.
 | P29 | `tests/later/big.test.ts` | Its imports only work from `tests/`. Copied there by hand it passes; it moves in step 40 | 40 |
 | P30 | Step 11: a plain `TextInput` for weight and reps | On Android it gets no touches until it has the focus, and the box around it opens it (`SetInput.tsx`). Else a swipe that starts on a centered field does not scroll the workout | 11, 12 |
 | P31 | No `metro.config.js` | There is one, only for `react-native-gifted-charts` 1.4.83: a release build took its `dist`, which needs the undeclared package `tslib`, and stopped. Now both builds use its source. On a Mac too | 26, 41 |
+| P32 | Step 07: five tabs with Settings | Since v2.0 four tabs; Settings is a page behind a gear, as in Kakei (`docs/specs/v2.0-ux.md`) | 07, 23 |
+| P33 | Steps 31 to 36: `app/(tabs)/progress.tsx` with week, days, muscles, strength, body weight | Since v2.0 seven sections with one time and one filter (`docs/specs/v2.0-product.md`). Takes the place of P24 to P27. Left for later: the page of one muscle, body weight on the screen, the comparison after a workout. An older draft is on the local branch `steps-31-36-wip` | 31 to 36 |
+| P34 | `weeklyMuscleSets`, `recentSets`, `doneSets` for the Progress tab | They also count an open workout, so Progress reads with own queries (`repo/analysisRepo.ts`). The copied functions are unchanged | 31 to 36 |
+| P35 | One theme, light and dark of the phone | 13 themes (Navy is the first choice), and "Mode" in the settings | 06, 23 |
 
 ## Worth changing in the plan repository one day
 Your decision; nothing was done.

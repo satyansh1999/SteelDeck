@@ -54,7 +54,7 @@ function inZone(zone, fn) {
 const ZONES = ['America/Los_Angeles', 'Europe/Berlin', 'Asia/Kolkata', 'Pacific/Auckland'];
 
 test('S.1 every file of the steps exists', () => {
-  assert.deepEqual([...NEW, 'app/(tabs)/history.tsx', 'app/(tabs)/settings.tsx', 'app/workout/[id].tsx'].filter((f) => !existsSync(join(SRC, f))), [], 'missing in src');
+  assert.deepEqual([...NEW, 'app/(tabs)/history.tsx', 'app/settings.tsx', 'app/workout/[id].tsx'].filter((f) => !existsSync(join(SRC, f))), [], 'missing in src');
 });
 
 test('S.2 the files follow the rules', () => {
@@ -70,7 +70,7 @@ test('S.2 the files follow the rules', () => {
   for (const { name, text } of ownSources()) {
     code(text).split('\n').forEach((line, i) => {
       for (const [rule, pattern] of rules) {
-        if (name === 'themes.ts' && rule.startsWith('fixed colour')) continue; // the colours are defined there
+        if (/^themes(\/\w+)?\.ts$/.test(name) && rule.startsWith('fixed colour')) continue; // the colours are defined there
         if (pattern.test(line)) bad.push(`${name}:${i + 1} ${rule}: ${line.trim()}`);
       }
     });

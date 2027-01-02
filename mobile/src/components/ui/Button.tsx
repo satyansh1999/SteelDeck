@@ -1,11 +1,13 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
+import { Tap } from '@/components/ui/Tap';
 import { radius, space, useTheme } from '@/theme';
 
 type Props = {
   label: string;
   onPress: () => void;
-  kind?: 'primary' | 'plain' | 'danger';
+  /** At most one primary button on a screen. soft is for the same button in every row of a list. */
+  kind?: 'primary' | 'plain' | 'danger' | 'soft';
   disabled?: boolean;
   /** Read out instead of the label, for example "Start Push" on a button "Start". */
   accessibilityLabel?: string;
@@ -16,21 +18,22 @@ export function Button({ label, onPress, kind = 'primary', disabled = false, acc
   const theme = useTheme();
   const look = {
     primary: { box: { backgroundColor: theme.accent, borderColor: theme.accent }, text: theme.onAccent },
-    plain: { box: { backgroundColor: theme.card, borderColor: theme.border }, text: theme.accent },
+    plain: { box: { backgroundColor: 'transparent', borderColor: theme.outline }, text: theme.accent },
     danger: { box: { backgroundColor: theme.danger, borderColor: theme.danger }, text: theme.onAccent },
+    soft: { box: { backgroundColor: theme.accentSoft, borderColor: theme.accentSoft }, text: theme.text },
   }[kind];
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       testID={testID}
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.button, look.box, pressed && styles.pressed, disabled && styles.disabled]}
+      style={[styles.button, look.box, disabled && styles.disabled]}
     >
       <AppText style={[styles.label, { color: look.text }]}>{label}</AppText>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -44,7 +47,6 @@ const styles = StyleSheet.create({
     borderRadius: radius,
     borderWidth: 1,
   },
-  pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
   label: { fontWeight: '600', textAlign: 'center' },
 });

@@ -46,7 +46,7 @@ test('W.3 notifications are asked for only by the switch on an iPhone', () => {
   assert.match(start, /if \(!EXPIRES\) return[\s\S]*!expiryNoticeOn\(/, 'the start needs the switch');
   assert.ok(change.indexOf('if (!EXPIRES) return') >= 0 && change.indexOf('if (!EXPIRES) return') < change.indexOf('requestPermissionsAsync'));
   assert.deepEqual(using(/\bsetExpiryNotice\(/), ['components/settings/ExpiryRow.tsx', 'expiryNotice.ts']);
-  assert.match(read(SRC, 'app', '(tabs)', 'settings.tsx'), /EXPIRES \? <ExpiryRow \/> : null/);
+  assert.match(read(SRC, 'app', 'settings.tsx'), /EXPIRES \? <ExpiryRow \/> : null/);
 });
 
 test('W.4 only "Yes" and a restore on an empty phone count as a backup', () => {

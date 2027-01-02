@@ -3,7 +3,7 @@ import { StyleSheet, TextInput, type TextInputInstance } from 'react-native';
 import { write } from '@/appDb';
 import { useTypedText } from '@/components/workout/TypedText';
 import { saveRow } from '@/db/rows';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, useCaret, useTheme } from '@/theme';
 
 type Props = {
   workoutExerciseId: string;
@@ -17,6 +17,7 @@ type Props = {
 
 export function ExerciseNote({ workoutExerciseId, notes, asked, onEmpty, testID }: Props) {
   const theme = useTheme();
+  const caret = useCaret();
   const input = useRef<TextInputInstance>(null);
   // Only text that is not saved yet; without it the field shows the database.
   const typed = useRef<string | null>(null);
@@ -64,9 +65,9 @@ export function ExerciseNote({ workoutExerciseId, notes, asked, onEmpty, testID 
       accessibilityLabel="Note"
       placeholder="Note"
       placeholderTextColor={theme.textDim}
-      selectionColor={theme.accent}
+      {...caret}
       multiline
-      style={[styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: theme.border }]}
+      style={[styles.input, { color: theme.text, backgroundColor: theme.background, borderColor: theme.outline }]}
     />
   );
 }
