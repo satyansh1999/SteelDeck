@@ -1,0 +1,69 @@
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { initDatabase } from '@/appDb';
+import { scheduleExpiryNotice } from '@/expiryNotice';
+import { loadTheme, space, useTheme } from '@/theme';
+
+/** From the list of a workout, which is a modal, the form opens as a modal above it. */
+function editOptions({ route }: { route: { params?: object } }): { title: string; presentation: 'modal' | 'card' } {
+  const fromModal = route.params !== undefined && 'fromModal' in route.params;
+  return { title: 'Exercise', presentation: fromModal ? 'modal' : 'card' };
+}
+
+export default function RootLayout() {
+  const [error] = useState(() => {
+    try { initDatabase(); loadTheme(); return null; } catch (e) { return String(e); }
+  });
+  const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
+  const navigationTheme = useMemo(() => {
+    const base = dark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        primary: theme.accent, background: theme.background, card: theme.card,
+        text: theme.text, border: theme.border, notification: theme.danger,
+      },
+    };
+  }, [dark, theme]);
+
+  // The window behind the screens: without this it flashes white in dark mode.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(theme.background).catch(() => {});
+  }, [theme.background]);
+
+  useEffect(() => { void scheduleExpiryNotice(); }, []);
+
+  if (error !== null) {
+    return (
+      <View style={[styles.error, { backgroundColor: theme.background }]}>
+        <StatusBar style={dark ? 'light' : 'dark'} />
+        <Text style={[styles.title, { color: theme.text }]}>Your workouts could not be opened. Do not delete the app.</Text>
+        <Text style={{ color: theme.text }}>{error}</Text>
+      </View>
+    );
+  }
+  return (
+    <ThemeProvider value={navigationTheme}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <Stack>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="exercise/[id]" options={{ title: 'Exercise' }} />
+        <Stack.Screen name="exercise/edit" options={editOptions} />
+        <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
+        <Stack.Screen name="workout/add-exercise" options={{ title: 'Add exercise', presentation: 'modal' }} />
+        <Stack.Screen name="workout/summary" options={{ title: 'Summary' }} />
+        <Stack.Screen name="routine/edit" options={{ title: 'Routine' }} />
+        <Stack.Screen name="chart-test" options={{ title: 'Chart test' }} />
+      </Stack>
+    </ThemeProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  error: { flex: 1, justifyContent: 'center', padding: space.xl, gap: space.m },
+  title: { fontSize: 18, fontWeight: '600' },
+});

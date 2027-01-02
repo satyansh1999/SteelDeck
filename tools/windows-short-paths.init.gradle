@@ -1,0 +1,14 @@
+// Windows only. The native build makes folders inside node_modules whose names pass the limit of
+// 260 characters, and ninja then stops with "mkdir(...): No such file or directory".
+// This puts the files of the C++ build into a short folder instead. Used by the scripts in tools/.
+def root = new File(System.getProperty('user.home'), '.sdcxx')
+allprojects { project ->
+  ['com.android.library', 'com.android.application'].each { id ->
+    project.plugins.withId(id) {
+      project.android.externalNativeBuild.cmake.buildStagingDirectory = new File(root, project.name)
+      // CMake replaces longer names of object files by a hash. React Native sets 1024, which turns
+      // that off. Below 230 there is no room left for react-native-gesture-handler.
+      project.android.defaultConfig.externalNativeBuild.cmake.arguments "-DCMAKE_OBJECT_PATH_MAX=240"
+    }
+  }
+}
