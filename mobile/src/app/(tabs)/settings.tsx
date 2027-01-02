@@ -5,6 +5,7 @@ import { BackupSection } from '@/components/settings/BackupSection';
 import { ChoiceRow } from '@/components/settings/ChoiceRow';
 import { ExpiryRow } from '@/components/settings/ExpiryRow';
 import { SetsFields } from '@/components/settings/SetsFields';
+import { ThemePicker } from '@/components/settings/ThemePicker';
 import { AppText, Screen } from '@/components/ui';
 import { formatWeight, toKg, type Unit } from '@/format/format';
 import { EXPIRES } from '@/expiryNotice';
@@ -58,6 +59,9 @@ export default function SettingsScreen() {
       </Section>
       <Section title="Sets per muscle and week">
         <SetsFields min={setsMin} max={setsMax} onSave={(min, max) => save({ setsMin: min, setsMax: max })} />
+      </Section>
+      <Section title="Color theme" hint="Light or dark follows your phone.">
+        <ThemePicker />
       </Section>
       <BackupSection />
       {EXPIRES ? <ExpiryRow /> : null}

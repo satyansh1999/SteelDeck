@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { initDatabase } from '@/appDb';
 import { scheduleExpiryNotice } from '@/expiryNotice';
-import { space, useTheme } from '@/theme';
+import { loadTheme, space, useTheme } from '@/theme';
 
 /** From the list of a workout, which is a modal, the form opens as a modal above it. */
 function editOptions({ route }: { route: { params?: object } }): { title: string; presentation: 'modal' | 'card' } {
@@ -15,7 +15,7 @@ function editOptions({ route }: { route: { params?: object } }): { title: string
 
 export default function RootLayout() {
   const [error] = useState(() => {
-    try { initDatabase(); return null; } catch (e) { return String(e); }
+    try { initDatabase(); loadTheme(); return null; } catch (e) { return String(e); }
   });
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';

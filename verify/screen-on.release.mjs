@@ -53,3 +53,14 @@ test('27.1 the charts of an exercise show', async () => {
   for (const id of ['ex-e1rm-plot', 'ex-top-plot', 'ex-volume-plot']) await reveal(id, byId(id));
   screenshot('release', 'exercise');
 });
+
+test('T.9 and T.10 a color theme can be chosen and stays after a restart', async () => {
+  await startApp();
+  await openTab('Settings');
+  tap(await reveal('Violet', byId('theme-violet')));
+  await until('Violet is checked', (list) => byId('theme-violet')(list)?.checked);
+  await startApp();
+  await openTab('Settings');
+  await until('Violet is still checked', (list) => byId('theme-violet')(list)?.checked);
+  screenshot('release', 'theme');
+});

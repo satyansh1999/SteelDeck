@@ -37,6 +37,7 @@ SteelDeck stands and where it differs from the plan.
 
 Beyond the plan:
 - [x] UX package 1 (R01 to R06 of the UX requirements)
+- [x] Color themes: five to choose from in Settings (`docs/specs/color-themes.md`)
 
 ## Checks so far
 | Step | Result |
@@ -51,6 +52,7 @@ Beyond the plan:
 | 20 to 25 | 10 of 10 static, 35 of 35 on the emulator, 1 of 1 on the release app, looked at in light and dark |
 | 26 to 30 | 9 of 9 static, 22 checks on the emulator, 3 of 3 on the release app, looked at in light and dark |
 | UX package 1 | 4 of 4 static, 17 of 17 on the emulator |
+| Color themes | 6 of 6 unit, 2 of 2 static, 8 of 8 on the emulator, 1 of 1 on the release app, all five looked at in light and dark. Also run again: 7.3, 21.2, 23.1, 23.2, 24.2, 24.6 |
 
 The static checks of a batch describe the repository at that batch. Later steps move more tests up,
 so the older ones report "missing" files and another number of tests. Use those of the newest batch.

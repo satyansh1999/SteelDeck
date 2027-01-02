@@ -70,7 +70,7 @@ test('S.2 the files follow the rules', () => {
   for (const { name, text } of ownSources()) {
     code(text).split('\n').forEach((line, i) => {
       for (const [rule, pattern] of rules) {
-        if (name === 'theme.ts' && rule.startsWith('fixed colour')) continue; // the colours are defined there
+        if (name === 'themes.ts' && rule.startsWith('fixed colour')) continue; // the colours are defined there
         if (pattern.test(line)) bad.push(`${name}:${i + 1} ${rule}: ${line.trim()}`);
       }
     });

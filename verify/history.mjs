@@ -70,6 +70,9 @@ export function dated(db, { date, time = '18:00', minutes = 58, ...workout }) {
   db.sql('UPDATE workouts SET local_date = ?, started_at = ?, ended_at = ?, created_at = ?, updated_at = ? WHERE id = ?',
     date, start, start + minutes * MINUTE, start, start, workout.id);
   db.sql('UPDATE workout_sets SET completed_at = ? + (position + 1) * 1000 WHERE completed_at IS NOT NULL AND workout_exercise_id LIKE ?', start, `${workout.id}-e%`);
+  // Else they count as changed today, and the backup status says so.
+  db.sql('UPDATE workout_exercises SET created_at = ?, updated_at = ? WHERE workout_id = ?', start, start, workout.id);
+  db.sql('UPDATE workout_sets SET created_at = ?, updated_at = ? WHERE workout_exercise_id LIKE ?', start, start, `${workout.id}-e%`);
 }
 
 const LB = 0.45359237;
