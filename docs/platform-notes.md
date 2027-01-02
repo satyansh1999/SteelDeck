@@ -4,16 +4,31 @@ Everything that exists only because this is built on Windows, and everything whe
 differs from `Ironbook-plan`. **Keep this up to date with every step.** The plan repository has
 not been changed.
 
+## Working on Android and iOS side by side
+One checkout and one `mobile/` for both. The code is shared; `mobile/android` and `mobile/ios` are
+generated from it, ignored by Git, and each script makes and touches only its own. So both can be
+built at the same time, without copies.
+
+| | Command | Needs |
+|---|---|---|
+| Install packages, once | `cd mobile && npm ci` | Node |
+| Android debug app | `tools/build-debug.sh` | Android SDK, Java 17, a running emulator |
+| iOS debug app (Mac) | `tools/build-ios.sh` | Xcode, CocoaPods, a booted simulator |
+| Code for both | `cd mobile && npx expo start` | one Metro, after the builds |
+
+A change in `src/` shows in both apps. A new native library or a change in `app.json` needs
+`mobile/android` and `mobile/ios` deleted and both scripts run again.
+
 ## When you switch to a Mac
 | # | What | To do on the Mac |
 |---|---|---|
 | M1 | `mobile/node_modules`, `mobile/android`, `mobile/ios` | Don't copy them. Run `npm ci`, then `npx expo prebuild`. |
 | M2 | `tools/env.ps1`, `tools/env.sh` | Windows only, not needed. The build scripts skip them on a Mac. |
 | M3 | `tools/windows-short-paths.init.gradle` | Windows only: works around the 260-character path limit (short folder `~/.sdcxx`, and `CMAKE_OBJECT_PATH_MAX=240` in place of the 1024 of React Native). The build scripts use it only on Windows; `npx expo run:android` works normally on a Mac. Delete it if Windows is never used again. |
-| M4 | `tools/build-debug.sh` | Builds for `x86_64` by default, the emulator of this PC. An emulator on an Apple Silicon Mac needs `STEELDECK_ARCHS=arm64-v8a`. |
+| M4 | `tools/build-debug.sh` | Nothing. It builds for the processor of the computer: `x86_64` on the PC, `arm64-v8a` on an Apple Silicon Mac. |
 | M5 | One expected unit test failure (`syncReady.test.ts`, `db/` against `db\`) | Nothing. `KNOWN_FAILURES` in `verify/lib.mjs` is empty on a Mac, so there all tests must pass and `npm run check` ends without an error. |
 | M6 | `JAVA_HOME`, `ANDROID_HOME` | Set both before you run `verify/`. Java 23 works here; 17 is what the plan asks for. |
-| M7 | Steps 01 and 03, iPhone part | Still to do: Xcode, CocoaPods, Developer Mode, `tools/iphone.env`, `refresh-iphone.sh`, the 7-day renewal. The app has never been built or run on iOS. |
+| M7 | Steps 01 and 03, iPhone part | Done on the Mac in v2.1: the simulator (`tools/build-ios.sh`) and the iPhone (`tools/iphone.env`, `refresh-iphone.sh --force`). Still to do: the 7-day renewal (`install-refresh-agent.sh`). |
 | M8 | Signing key `~/keys/steeldeck.jks` | Copy it with its password, or the installed app can't be updated. |
 | M9 | Line ends | `.gitattributes` keeps `*.sh` on LF. Nothing to do. |
 | M10 | `verify/` | Written for both, but never run on a Mac. |

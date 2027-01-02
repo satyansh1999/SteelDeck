@@ -43,6 +43,12 @@ if [ -d "$PROFILES" ]; then
   done
 fi
 
+# Only ios/ is made or touched here; android/ stays as it is.
+if [ ! -d "$ROOT/mobile/ios/$SCHEME.xcworkspace" ]; then
+  log "making the iOS project"
+  (cd "$ROOT/mobile" && { [ -d ios ] || npx expo prebuild --platform ios --no-install; } && cd ios && pod install)
+fi
+
 echo "export const BUILD_TIME = $(date +%s)000;" > "$BUILD_INFO"
 log "building"
 if ! xcodebuild -workspace "$ROOT/mobile/ios/$SCHEME.xcworkspace" -scheme "$SCHEME" -configuration Release \

@@ -2,6 +2,14 @@
 
 The newest version is at the top.
 
+## 2.1.0 (version code 3) - 2027-01-02
+
+The database and the backups have not changed.
+
+- **Fixed (iPhone):** the top bar no longer covers the top of Settings, New routine and the other pages behind a tab.
+- **Fixed (iPhone):** the back button shows only the arrow, not "(tabs)".
+- For development: Android and iOS are built side by side from one checkout (`tools/build-ios.sh` is new).
+
 ## 2.0.0 (version code 2) - 2027-01-02
 
 The database and the backups have not changed. Backups of version 0.1 can still be restored.
