@@ -8,8 +8,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { PKG, tap } from './device.mjs';
 import { APP, adb, exe, sdk } from './lib.mjs';
-import { byId, goBack, hideKeyboard, label, openTab, press, reveal, startApp, tab, until } from './ui.mjs';
+import { button, byId, closeSheet, hideKeyboard, label, openSheet, openTab, press, reveal, revealChoice, startApp, title, typeInto, until } from './ui.mjs';
 import { phoneNow, pick, poll, shows, tapId, textOf } from './workout.mjs';
+
+export { toTabs } from './ui.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'sd-history-'));
 /** A file of the app that runs in node, for example core('backup/backup.ts'). */
@@ -125,26 +127,91 @@ export const savable = (tables) => Object.fromEntries(Object.entries(tables).map
 
 // ---- Screens ----
 
-/** Back to a screen with the tab bar. */
-export async function toTabs() {
-  for (let i = 0; i < 4; i++) {
-    try { return await until('the tab bar', tab('Settings'), 3000); } catch { await goBack(); }
-  }
-  return until('the tab bar after going back', tab('Settings'));
-}
 export async function openHistory() {
   await startApp();
   await openTab('History');
 }
+/** One button in the header changes between both. It is not tapped if the wanted one shows already. */
+export async function showCalendar() {
+  const at = await until('the history', (list) => byId('chip-list')(list) ?? byId('chip-calendar')(list));
+  if (at.id === 'chip-calendar') tap(at);
+  await until('the calendar', (list) => byId('month-title')(list) && byId('chip-list')(list));
+}
+export async function showList() {
+  const at = await until('the history', (list) => byId('chip-list')(list) ?? byId('chip-calendar')(list));
+  if (at.id === 'chip-list') tap(at);
+  await until('the list', (list) => byId('chip-calendar')(list) && !byId('month-title')(list));
+}
 export async function openCalendar() {
   await openHistory();
-  await tapId('chip-calendar');
-  await until('the calendar', byId('month-title'));
+  await showCalendar();
 }
 export async function openSettings() {
   await startApp();
   await openTab('Settings');
 }
+/** A text without icons and punctuation between its parts: "Weekly goal 3 workouts a week". */
+export const plainText = (text) => (text ?? '').replace(/[\uE000-\uF8FF]/g, ' ').replace(/[,.](?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+/** A row of the settings shows exactly these texts: its title, and the second line with the present value. */
+export async function settingShows(id, ...texts) {
+  await until('the settings in front, and no sheet', (list) => byId(id)(list) ?? title('Settings')(list));
+  await reveal(`the row "${id}"`, byId(id));
+  const expected = plainText(texts.join(' '));
+  let now;
+  try {
+    await until('', (list) => { now = plainText(textOf(id)(list)); return now === expected; }, 6000);
+  } catch { assert.fail(`the row "${id}" shows "${now}", expected "${expected}"`); }
+}
+/** Types both numbers of "Sets per muscle and week" and presses "Save". With wrong numbers the sheet stays open. */
+export async function saveSets(min, max) {
+  await openSheet('set-sets');
+  await typeInto('sets-min', min);
+  await typeInto('sets-max', max);
+  await press('Save');
+}
+
+const anyFilter = (list) => list.find((n) => n.id.startsWith('filter-'));
+/** Ticks these values of a filter, or unticks them: setFilter('muscle', 'chest', 'back'). */
+export async function setFilter(key, ...values) {
+  await openSheet(`filter-${key}`, anyFilter);
+  for (const value of values) {
+    const id = `filter-${key}-${value}`;
+    const choice = await revealChoice(id);
+    tap(choice);
+    await until(`"${id}" changes`, (list) => byId(id)(list) && byId(id)(list).checked !== choice.checked);
+  }
+  await closeSheet(`filter-${key}`);
+}
+/** The time in the history has one value, so the sheet closes by itself. */
+export async function setTime(value) {
+  await openSheet('filter-time', anyFilter);
+  tap(await revealChoice(`filter-time-${value}`));
+  await until('the sheet of the time closes', byId('filter-time'));
+}
+/** Takes one filter away with its cross. */
+export async function removeFilter(key) {
+  await hideKeyboard();
+  const cross = byId(`filter-${key}-clear`);
+  tap(await reveal(`the cross of "${key}"`, cross, anyFilter));
+  await until(`the filter "${key}" is gone`, (list) => anyFilter(list) && !cross(list));
+}
+
+/** No filter is set, as far as the chips in view tell. */
+export const unfiltered = (list) => byId('filter-muscle')(list)?.desc === 'Muscle: all' && !list.some((n) => /^filter-(\w+-clear|clear-all)$/.test(n.id));
+/** "Clear all" is the last chip, so it may have to be scrolled into view. */
+export async function clearFilters() {
+  await hideKeyboard();
+  tap(await reveal('"Clear all"', byId('filter-clear-all'), anyFilter));
+  await until('no filter is set', unfiltered);
+}
+
+/** A swipe to the left over this part of the width of a card, slow enough not to count as a flick. */
+export async function swipeCard(id, part) {
+  const card = await reveal(`the card of "${id}"`, byId(`history-${id}`));
+  const from = card.x2 - card.width * 0.08;
+  adb('shell', 'input', 'swipe', ...[from, card.y, from - card.width * part, card.y, 900].map((n) => String(Math.round(n))));
+}
+
 /** Opens a finished workout from its card. */
 export async function openCard(id) {
   await tapId(`history-${id}`);
@@ -176,10 +243,11 @@ export async function turnTo(button, year, month) {
 const inFront = () => adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity[:=].*?([\w.]+\/[\w.$]+)/)?.[1] ?? '';
 
 export const removeCachedBackups = () => adb('shell', `run-as ${PKG} sh -c 'rm -f cache/*backup*.json'`);
-/** "Save file", closes the share sheet, gives the answer, and returns the file from the cache as { name, text }. */
+/** "Save file" on the first tab or "Save a backup" in the settings. Closes the share sheet, gives the answer, and returns the file from the cache as { name, text }. */
 export async function saveBackup(reply = 'Yes') {
   removeCachedBackups();
-  await press('Save file');
+  await hideKeyboard();
+  tap(await reveal('"Save file" or the row "Save a backup"', (list) => byId('backup-save')(list) ?? button('Save file')(list)));
   await poll('the share sheet opens', () => /chooser|intentresolver/i.test(inFront()), 15_000);
   const files = inApp('ls', 'cache').split(/\s+/).filter((f) => f.endsWith('.json'));
   assert.deepEqual(files, [`steeldeck-backup-${today}.json`], 'the file in the cache of the app');
@@ -247,7 +315,7 @@ async function pickFile(name) {
 }
 /** "Restore from file" with a file of pushDownload(), until the message shows. */
 export async function restore(name, message) {
-  await press('Restore from file');
+  await tapId('backup-restore');
   await pickFile(name);
   await reveal(`the message ${message}`, label(message));
   const ok = await until('the screen', (list) => ({ button: list.find((n) => n.id === 'button1') })); // if it is a dialog

@@ -18,7 +18,7 @@ export function StartRows({ items, action, hint }: Props) {
   const theme = useTheme();
   if (items.length === 0) return null;
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
+    <View style={[styles.card, { backgroundColor: theme.card }]}>
       {items.map(({ id, name, detail, onOpen, onStart }, i) => (
         <View key={id} style={[styles.row, i > 0 && [styles.line, { borderTopColor: theme.border }]]}>
           <Tap
@@ -41,7 +41,7 @@ export function StartRows({ items, action, hint }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: cardRadius, borderWidth: 1, paddingHorizontal: space.l },
+  card: { borderRadius: cardRadius, paddingHorizontal: space.l },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s },
   line: { borderTopWidth: StyleSheet.hairlineWidth },
   texts: { flex: 1, minHeight: 48, justifyContent: 'center', gap: 2 },

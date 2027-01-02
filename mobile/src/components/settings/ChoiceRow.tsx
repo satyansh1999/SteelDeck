@@ -27,12 +27,12 @@ export function ChoiceRow({ choices }: { choices: Choice[] }) {
           style={({ pressed }) => [
             styles.choice,
             selected
-              ? { backgroundColor: theme.accent, borderColor: theme.accent }
-              : { backgroundColor: theme.card, borderColor: theme.border },
+              ? [styles.selected, { backgroundColor: theme.accentSoft, borderColor: theme.accent }]
+              : { borderColor: theme.outline },
             pressed && styles.pressed,
           ]}
         >
-          <AppText style={[styles.label, { color: selected ? theme.onAccent : theme.text }]}>{label}</AppText>
+          <AppText style={[styles.label, selected && styles.chosen]}>{label}</AppText>
         </Pressable>
       ))}
     </View>
@@ -50,6 +50,8 @@ const styles = StyleSheet.create({
     borderRadius: radius,
     borderWidth: 1,
   },
+  selected: { borderWidth: 1.5 },
   pressed: { opacity: 0.7 },
   label: { fontSize: 15, textAlign: 'center' },
+  chosen: { fontWeight: '600' },
 });

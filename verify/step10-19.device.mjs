@@ -467,7 +467,7 @@ check('18.1 a routine is created with its order', async () => {
   const row3 = (ex) => ({ ex, sets: 3, lo: 8, hi: 12, rest: null });
   await onDisk('the routine', [row3(BENCH), row3(FLY), row3(DIP)], ROUTINE, 'Push');
   await reveal('the exercises on the card', label(/Bench press, Cable fly, Dip/));
-  await tapId('routine-r');
+  tap(await reveal('the new routine', (list) => list.find((n) => /^routine-/.test(n.id ?? ''))));
   await until('the routine form', field('Name'));
   const names = ['Bench press', 'Cable fly', 'Dip'];
   assert.deepEqual(await inOrder((n) => names.find((name) => nameIn(name).test(n.text || n.desc))), names, 'order in the form');

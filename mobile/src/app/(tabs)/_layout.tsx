@@ -1,38 +1,74 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
+import { useDbQuery } from '@/appDb';
+import { PILL, TabIcon } from '@/components/TabIcon';
+import { SettingsGear, type IconName } from '@/components/ui';
+import { TAB_TEXT_SCALE, useTabBarHeight } from '@/hooks/useTabBarHeight';
+import { activeWorkoutId } from '@/repo/workoutRepo';
 import { useTheme } from '@/theme';
 
-function tabIcon(name: ComponentProps<typeof Ionicons>['name']) {
-  return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={typeof color === 'string' ? color : undefined} size={size} />;
-  };
-}
+const TABS: { name: string; title: string; icon: IconName; outline: IconName }[] = [
+  { name: 'index', title: 'Workout', icon: 'barbell', outline: 'barbell-outline' },
+  { name: 'history', title: 'History', icon: 'time', outline: 'time-outline' },
+  { name: 'progress', title: 'Progress', icon: 'stats-chart', outline: 'stats-chart-outline' },
+  { name: 'exercises', title: 'Exercises', icon: 'list', outline: 'list-outline' },
+];
 
-const icons = {
-  workout: tabIcon('barbell'),
-  history: tabIcon('time'),
-  progress: tabIcon('stats-chart'),
-  exercises: tabIcon('list'),
-  settings: tabIcon('settings'),
-};
+function TabLabel({ focused, title }: { focused: boolean; title: string }) {
+  const theme = useTheme();
+  return (
+    <Text
+      numberOfLines={1}
+      maxFontSizeMultiplier={TAB_TEXT_SCALE}
+      style={[styles.label, { color: focused ? theme.text : theme.textDim }, focused && styles.chosen]}
+    >
+      {title}
+    </Text>
+  );
+}
 
 export default function TabsLayout() {
   const theme = useTheme();
+  const height = useTabBarHeight();
+  const training = useDbQuery(activeWorkoutId) !== null;
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: theme.accent,
-        tabBarInactiveTintColor: theme.textDim,
-        tabBarStyle: { backgroundColor: theme.card, borderTopColor: theme.border },
+        headerShadowVisible: false,
+        headerTitleAlign: 'left',
+        headerTitleStyle: styles.title,
+        // A screen with more buttons sets its own headerRight, with the gear as the last one.
+        headerRight: () => <SettingsGear />,
+        tabBarStyle: { height, backgroundColor: theme.background, borderTopWidth: 0, elevation: 0 },
+        tabBarItemStyle: styles.item,
+        tabBarIconStyle: PILL,
+        tabBarLabelPosition: 'below-icon',
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Workout', tabBarIcon: icons.workout }} />
-      <Tabs.Screen name="history" options={{ title: 'History', tabBarIcon: icons.history }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: icons.progress }} />
-      <Tabs.Screen name="exercises" options={{ title: 'Exercises', tabBarIcon: icons.exercises }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icons.settings }} />
+      {TABS.map(({ name, title, icon, outline }, i) => {
+        const dot = training && name === 'index';
+        const spoken = dot ? `${title}, a workout is open` : title;
+        return (
+          <Tabs.Screen
+            key={name}
+            name={name}
+            options={{
+              title,
+              tabBarIcon: ({ focused }) => <TabIcon icon={focused ? icon : outline} filled={focused} dot={dot} />,
+              tabBarLabel: ({ focused }) => <TabLabel focused={focused} title={title} />,
+              // On iOS a tab is a button for the screen reader, so the rest is said in words.
+              tabBarAccessibilityLabel: Platform.OS === 'ios' ? `${spoken}, tab, ${i + 1} of ${TABS.length}` : spoken,
+            }}
+          />
+        );
+      })}
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  title: { fontSize: 22, fontWeight: '600' },
+  item: { paddingTop: 4 },
+  label: { fontSize: 12, marginTop: 3 },
+  chosen: { fontWeight: '700' },
+});

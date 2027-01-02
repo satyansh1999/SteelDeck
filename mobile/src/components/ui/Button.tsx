@@ -18,7 +18,7 @@ export function Button({ label, onPress, kind = 'primary', disabled = false, acc
   const theme = useTheme();
   const look = {
     primary: { box: { backgroundColor: theme.accent, borderColor: theme.accent }, text: theme.onAccent },
-    plain: { box: { backgroundColor: theme.card, borderColor: theme.border }, text: theme.accent },
+    plain: { box: { backgroundColor: 'transparent', borderColor: theme.outline }, text: theme.accent },
     danger: { box: { backgroundColor: theme.danger, borderColor: theme.danger }, text: theme.onAccent },
     soft: { box: { backgroundColor: theme.accentSoft, borderColor: theme.accentSoft }, text: theme.text },
   }[kind];

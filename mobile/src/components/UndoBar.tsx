@@ -1,19 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Tap } from '@/components/ui';
+import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { CHANGE_MS } from '@/motion';
 import { radius, space, useTheme } from '@/theme';
 import { closeUndo, undoDelete, undoText, useUndo } from '@/undo';
 
-/** Height of the tab bar without the part for the system. The bar stands above it on every screen. */
-const TAB_BAR = 56;
-
-/** Over all screens: after deleting from the page of a workout, another screen is in front. */
+/** Over all screens, and on all of them above the place of the tab bar: after deleting from the page of a workout, another screen is in front. */
 export function UndoBar() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const tabBar = useTabBarHeight();
   const count = useUndo((s) => s.ids.length);
   if (count === 0) return null;
   return (
@@ -22,7 +19,7 @@ export function UndoBar() {
       entering={FadeInDown.duration(CHANGE_MS)}
       exiting={FadeOutDown.duration(CHANGE_MS)}
       // The colors of text and background changed over, so that it stands out on both.
-      style={[styles.bar, { bottom: insets.bottom + TAB_BAR + space.s, backgroundColor: theme.text }]}
+      style={[styles.bar, { bottom: tabBar + space.s, backgroundColor: theme.text }]}
     >
       <Text testID="undo-text" accessibilityLiveRegion="polite" style={[styles.text, { color: theme.background }]}>{undoText(count)}</Text>
       <Tap testID="undo" onPress={undoDelete} accessibilityRole="button" accessibilityLabel="Undo" style={styles.button}>

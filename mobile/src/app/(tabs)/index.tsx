@@ -8,7 +8,7 @@ import { StartRows } from '@/components/home/StartRows';
 import { WeekCard } from '@/components/home/WeekCard';
 import { BackupPrompt } from '@/components/settings/BackupPrompt';
 import { StartActiveCard } from '@/components/StartActiveCard';
-import { AppText, Button, Screen } from '@/components/ui';
+import { AppText, Button, EmptyState, Screen } from '@/components/ui';
 import type { Env } from '@/db/rows';
 import { shortDay } from '@/format/date';
 import { localDateOf } from '@/format/format';
@@ -85,12 +85,29 @@ export default function WorkoutScreen() {
     }
     openWorkout(id);
   };
+  const startEmpty = () => start((e, localDate) => startWorkout(e, { name: '', localDate }));
   const startRoutine = (id: string) => start((e, localDate) => startFromRoutine(e, id, localDate));
 
   const next = active ? null : nextUp(routines, lastDone);
   const others = routines.filter((r) => r !== next);
   const shown = all || others.length <= MANY ? others : others.slice(0, FEW);
   const doneText = (r: Routine) => lastDoneText(lastDone.get(r.id)?.localDate, today);
+
+  // The very first start: one message in place of three empty parts.
+  if (!active && routines.length === 0 && lastWorkouts.length === 0) {
+    return (
+      <Screen scroll>
+        <EmptyState
+          testID="empty-workout"
+          icon="barbell-outline"
+          title="Ready for your first workout"
+          text="Start one and add exercises as you go. Or make a routine first, a list of exercises that you can start with one tap."
+          action={{ label: 'Start empty workout', onPress: startEmpty }}
+          other={{ label: 'New routine', kind: 'plain', onPress: () => openRoutine() }}
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll>
@@ -117,13 +134,13 @@ export default function WorkoutScreen() {
         <Button
           kind={next ? 'plain' : 'primary'}
           label="Start empty workout"
-          onPress={() => start((e, localDate) => startWorkout(e, { name: '', localDate }))}
+          onPress={startEmpty}
         />
       )}
-      {active ? null : <BackupPrompt place="first-tab" />}
+      {active ? null : <BackupPrompt />}
 
       <View style={styles.section}>
-        <AppText variant="heading">Routines</AppText>
+        <AppText variant="section">Routines</AppText>
         {routines.length === 0 ? (
           <AppText dim>A routine is a list of exercises that you can start with one tap.</AppText>
         ) : null}
@@ -142,7 +159,7 @@ export default function WorkoutScreen() {
       </View>
 
       <View style={styles.section}>
-        <AppText variant="heading">Last workouts</AppText>
+        <AppText variant="section">Last workouts</AppText>
         {lastWorkouts.length === 0 ? <AppText dim>Your finished workouts appear here.</AppText> : null}
         <StartRows
           action="Repeat"
@@ -159,5 +176,5 @@ export default function WorkoutScreen() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: space.m, marginTop: space.s },
+  section: { gap: space.s, marginTop: space.m },
 });

@@ -217,7 +217,7 @@ check('R02.4 the installed app can not plan exact alarms, and R03 has no row on 
   assert.doesNotMatch(adb('shell', 'dumpsys', 'package', PKG).split(/install permissions:/)[0], /(SCHEDULE|USE)_EXACT_ALARM/);
   prepare();
   await openSettings();
-  await reveal('"Restore from file"', button('Restore from file'));
+  await reveal('"Restore from file"', byId('backup-restore'));
   assert.deepEqual(await idsWith('expiry-notice'), []);
 });
 
@@ -375,7 +375,7 @@ for (const [mode, value] of [['light', 'no'], ['dark', 'yes']]) {
       await saveBackup(null);
       shot(`${mode}-question`);
       await openSettings();
-      await reveal('the backup section', button('Restore from file'));
+      await reveal('the backup section', byId('backup-restore'));
       shot(`${mode}-settings`);
       await newExercise('Landmine press');
       await press('Save');

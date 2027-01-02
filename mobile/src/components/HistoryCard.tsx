@@ -35,7 +35,7 @@ export const HistoryCard = memo(function HistoryCard({ workout }: { workout: Wor
         accessibilityLabel={[name, date, totals, names].filter(Boolean).join(', ')}
         accessibilityActions={ACTIONS}
         onAccessibilityAction={remove}
-        style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
+        style={[styles.card, { backgroundColor: theme.card }]}
       >
         <View style={styles.date}>
           <AppText variant="small" dim>{date.slice(0, 3)}</AppText>
@@ -54,7 +54,7 @@ export const HistoryCard = memo(function HistoryCard({ workout }: { workout: Wor
 const styles = StyleSheet.create({
   card: {
     minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: space.m,
-    paddingHorizontal: space.l, paddingVertical: space.m, borderRadius: cardRadius, borderWidth: 1,
+    paddingHorizontal: space.l, paddingVertical: space.m, borderRadius: cardRadius,
   },
   date: { minWidth: 36, alignItems: 'center' },
   day: { fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },

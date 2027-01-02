@@ -22,12 +22,12 @@ export default function RecentlyDeletedScreen() {
   return (
     <Screen scroll>
       {workouts.length === 0 ? (
-        <EmptyState title="Nothing here" text={`Workouts that you delete stay here for ${TRASH_DAYS} days.`} />
+        <EmptyState icon="trash-outline" title="Nothing here" text={`Workouts that you delete stay here for ${TRASH_DAYS} days.`} />
       ) : (
         <AppText dim>{`Workouts stay here for ${TRASH_DAYS} days. A restored workout comes back with all its sets.`}</AppText>
       )}
       {workouts.map(({ id, name, localDate, deletedAt }) => (
-        <View key={id} testID={`deleted-${id}`} style={[styles.row, { backgroundColor: theme.card, borderColor: theme.border }]}>
+        <View key={id} testID={`deleted-${id}`} style={[styles.row, { backgroundColor: theme.card }]}>
           <View style={styles.texts}>
             <AppText style={styles.name}>{name}</AppText>
             <AppText variant="small" dim>{formatDay(localDate)}</AppText>
@@ -47,7 +47,7 @@ export default function RecentlyDeletedScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.l, borderRadius: cardRadius, borderWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.l, borderRadius: cardRadius },
   texts: { flex: 1, gap: 2 },
   name: { fontWeight: '600' },
 });

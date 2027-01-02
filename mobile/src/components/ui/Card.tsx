@@ -10,7 +10,7 @@ type Props = {
 
 export function Card({ children, onPress }: Props) {
   const theme = useTheme();
-  const colors = { backgroundColor: theme.card, borderColor: theme.border };
+  const colors = { backgroundColor: theme.card };
   if (!onPress) return <View style={[styles.card, colors]}>{children}</View>;
   return (
     <Tap
@@ -25,6 +25,6 @@ export function Card({ children, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: space.l, gap: space.xs, borderRadius: cardRadius, borderWidth: 1 },
+  card: { padding: space.l, gap: space.xs, borderRadius: cardRadius },
   pressable: { minHeight: 48, justifyContent: 'center' },
 });

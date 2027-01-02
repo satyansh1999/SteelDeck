@@ -1,13 +1,11 @@
 // Device checks for the color themes on the debug app (Metro running). See docs/test-plans/color-themes.md.
 // Only for the emulator: the data of the app is deleted.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { PKG, clearLog, fatalErrors, isRunning, screenshot } from './device.mjs';
-import { addDays, assertEmulator, dated, openSettings, phoneToday, removeCachedBackups, removeDownloads, rowsOnDisk, usePhoneTime, weekdayOf } from './history.mjs';
-import { adb, exe, sdk } from './lib.mjs';
-import { byId, density, field, hideKeyboard, openTab, press, reveal, startApp, tab, typeInto, until } from './ui.mjs';
+import { PKG, clearLog, fatalErrors, isRunning, screenshot, tap } from './device.mjs';
+import { addDays, assertEmulator, dated, openSettings, phoneToday, removeCachedBackups, removeDownloads, rowsOnDisk, settingShows, usePhoneTime, weekdayOf } from './history.mjs';
+import { adb } from './lib.mjs';
+import { button, byId, choose, chosen, closeSheet, density, field, hasColor, hideKeyboard, nameIn, openSheet, openTab, press, reveal, revealChoice, screenSize, startApp, tab, typeInto, until, view } from './ui.mjs';
 import { installFastDump, keepFreshDb, openLink, poll, prepare, removeFastDump, tapId, tick } from './workout.mjs';
 import { DEFAULT_THEME, THEME_KEYS, THEMES } from '../mobile/src/themes.ts';
 
@@ -59,38 +57,8 @@ after(() => {
 });
 
 
-
-/** The colors of the screen now, as "#RRGGBB". */
-function pixels() {
-  const raw = execFileSync(join(sdk(), 'platform-tools', exe('adb')), ['exec-out', 'screencap'], { maxBuffer: 64 * 1024 * 1024 });
-  const [width, height] = [raw.readUInt32LE(0), raw.readUInt32LE(4)];
-  const start = raw.length - width * height * 4;
-  return (x, y) => `#${raw.subarray(start + (y * width + x) * 4, start + (y * width + x) * 4 + 3).toString('hex').toUpperCase()}`;
-}
-/** Which part of an element has this color, from 0 to 1. */
-function share(node, color) {
-  const at = pixels();
-  let hits = 0, all = 0;
-  for (let y = node.y1 + 1; y < node.y2; y += 3) for (let x = node.x1 + 1; x < node.x2; x += 3) { all++; if (at(x, y) === color) hits++; }
-  return hits / all;
-}
-async function hasColor(what, find, color, least) {
-  const node = typeof find === 'function' ? await reveal(what, find) : find;
-  let now = 0;
-  await poll(what, () => (now = share(node, color)) >= least, 6000).catch(() => {});
-  assert.ok(now >= least, `${what}: ${(now * 100).toFixed(1)} % has ${color}, expected at least ${least * 100} %`);
-}
 const stored = () => rowsOnDisk("SELECT value FROM settings WHERE key = 'color_theme'").map((r) => r.value);
 const night = (value) => adb('shell', 'cmd', 'uimode', 'night', value);
-const checked = async () => {
-  const list = [];
-  for (const key of THEME_KEYS) if ((await reveal(key, byId(`theme-${key}`))).checked) list.push(key);
-  return list;
-};
-const choose = async (key) => {
-  await tapId(`theme-${key}`);
-  await until(`${key} is checked`, (list) => byId(`theme-${key}`)(list)?.checked);
-};
 /** Five weeks of bench press, heavier each time, and a body to show the ring, a chart and records. */
 const data = (db) => {
   const monday = addDays(phoneToday(), -weekdayOf(phoneToday()));
@@ -100,50 +68,70 @@ const data = (db) => {
   }
 };
 
-check('T.8 and T.14 five themes, the default is chosen, nothing is stored', async () => {
+/** The filled button of the sheet: it changes at once with everything else. */
+const done = (key, shade) => hasColor(`"Done" in ${key}`, button('Done'), THEMES[key][shade].accent, 0.5);
+
+check('T.8 and T.14 thirteen themes, Navy is chosen, nothing is stored', async () => {
+  assert.deepEqual([THEME_KEYS.length, DEFAULT_THEME], [13, 'navy']);
   prepare();
   await openSettings();
-  assert.deepEqual(await checked(), [DEFAULT_THEME]);
-  // What comes after them, so that no row is cut off by the tab bar when it is measured.
-  await reveal('the backup', byId('backup-status'));
+  await settingShows('set-theme', 'Color theme', 'Navy');
+  assert.deepEqual(await chosen('theme-'), ['navy']);
+  await openSheet('set-theme');
   for (const key of THEME_KEYS) {
-    const row = await reveal(key, byId(`theme-${key}`));
-    assert.equal(row.desc, THEMES[key].name);
-    assert.ok(row.height / (density() / 160) >= 47.5, `${key} is too low`);
+    const row = await revealChoice(`theme-${key}`);
+    assert.match(row.desc, nameIn(THEMES[key].name));
+    assert.ok(row.height / (density() / 160) >= 47.5 || (await tallest(`theme-${key}`)) >= 47.5, `${key} is too low`);
   }
+  await closeSheet('set-theme');
   assert.deepEqual(stored(), []);
 });
+/** The height in dp of a choice that the edge of the sheet cut off, after a small move in both directions. */
+async function tallest(id) {
+  let most = 0;
+  for (const step of [-60, 120]) {
+    const row = await revealChoice(id);
+    const px = step * (density() / 160);
+    const y = screenSize().height * 0.65;
+    adb('shell', 'input', 'swipe', ...[row.x, y, row.x, y + px, 500].map((n) => String(Math.round(n))));
+    most = Math.max(most, (byId(id)(await view())?.height ?? 0) / (density() / 160));
+  }
+  return most;
+}
 
 check('T.9 each theme changes the screen at once and is saved', async () => {
   prepare();
   await openSettings();
-  for (const key of [...THEME_KEYS.slice(1), 'steel']) {
-    await choose(key);
-    assert.deepEqual(await checked(), [key]);
+  await openSheet('set-theme');
+  for (const key of [...THEME_KEYS.slice(1), THEME_KEYS[0]]) {
+    tap(await revealChoice(`theme-${key}`));
+    const list = await until(`${key} is checked`, (l) => byId(`theme-${key}`)(l)?.checked && l);
+    assert.deepEqual(list.filter((n) => n.id.startsWith('theme-') && n.checked).map((n) => n.id), [`theme-${key}`]);
+    await done(key, 'light');
     await poll('the theme on disk', () => stored()[0] === key, 5000);
-    await hasColor(`the chosen unit in ${key}`, byId('unit-kg'), THEMES[key].light.accent, 0.5);
   }
+  await closeSheet('set-theme');
+  await settingShows('set-theme', 'Color theme', THEMES[THEME_KEYS[0]].name);
 });
 
 check('T.10 the theme is still there after a restart', async () => {
   prepare();
   await openSettings();
-  await choose('copper');
+  await choose('theme-', 'copper');
   await poll('the theme on disk', () => stored()[0] === 'copper', 5000);
   await startApp();
-  await hasColor('the tab of the first screen', tab('Workout'), THEMES.copper.light.accent, 0.005);
+  await hasColor('the tab of the first screen', tab('Workout'), THEMES.copper.light.accentSoft, 0.05);
   await openTab('Settings');
-  assert.deepEqual(await checked(), ['copper']);
+  assert.deepEqual(await chosen('theme-'), ['copper']);
 });
 
 check('T.11 and T.12 other screens, and dark without a restart', async () => {
   prepare((db) => { data(db); db.setting('color_theme', 'violet'); });
   const { light, dark } = THEMES.violet;
   await startApp();
-  await openTab('Settings');
-  await hasColor('the tab', tab('Settings'), light.accent, 0.005);
+  await hasColor('the tab', tab('Workout'), light.accentSoft, 0.05);
   night('yes');
-  await hasColor('the tab in dark mode', tab('Settings'), dark.accent, 0.005);
+  await hasColor('the tab in dark mode', tab('Workout'), dark.accentSoft, 0.05);
   openLink('chart-test');
   await hasColor('the ring in dark mode', byId('ring-5-3'), dark.ember, 0.02);
   night('no');
@@ -156,18 +144,19 @@ check('T.11 and T.12 other screens, and dark without a restart', async () => {
 check('T.13 an unknown theme is the default', async () => {
   prepare((db) => db.setting('color_theme', 'nonsense'));
   await openSettings();
-  assert.deepEqual(await checked(), [DEFAULT_THEME]);
-  await hasColor('the chosen unit', byId('unit-kg'), THEMES.steel.light.accent, 0.5);
+  assert.deepEqual(await chosen('theme-'), ['navy']);
+  await openSheet('set-theme');
+  await done('navy', 'light');
 });
 
 for (const [mode, value] of [['light', 'no'], ['dark', 'yes']]) {
   check(`T.16 screenshots, ${mode}`, async () => {
     try {
       night(value);
-      for (const key of THEME_KEYS) {
+      for (const key of ['navy', 'steel']) { // the others are looked at on Progress, V.30
         prepare((db) => { data(db); db.setting('color_theme', key); });
         await openSettings();
-        await reveal('the last theme', byId('theme-graphite'));
+        await reveal('the row of the theme', byId('set-theme'));
         shot(`${mode}-${key}-settings`);
         openLink(`exercise/${BENCH}`);
         await until('the chart', byId('ex-top-plot'));

@@ -10,12 +10,12 @@ import { PKG, clearLog, fatalErrors, isRunning, screenshot, tap } from './device
 import {
   addDays, assertEmulator, cardMatchesDisk, cardShows, dated, dayText, daysIn, everything, everythingIn, isMonthText,
   monthText, nodePhone, openCalendar, openCard, openHistory, openSettings, phoneToday, pushDownload, removeCachedBackups,
-  removeDownloads, restore, rowsOnDisk, savable, saveBackup, startEditing, stopEditing, toTabs, totals, turnTo,
-  usePhoneTime, weekdayOf, workoutMenu,
+  removeDownloads, restore, rowsOnDisk, savable, saveBackup, saveSets, settingShows, showCalendar, showList, startEditing,
+  stopEditing, toTabs, totals, turnTo, usePhoneTime, weekdayOf, workoutMenu,
 } from './history.mjs';
 import { APP, adb } from './lib.mjs';
 import {
-  button, byId, choose, density, field, hideKeyboard, idsWith, label, nameIn, openTab, press, reveal, screenSize, scroll,
+  button, byId, choose, chosen, closeSheet, density, field, hideKeyboard, idsWith, label, nameIn, openSheet, openTab, press, reveal, screenSize, scroll,
   startApp, tab, typeInto, until, view,
 } from './ui.mjs';
 import {
@@ -413,8 +413,8 @@ check('22.4 a deleted workout goes from the calendar', async () => {
   await openCard('w1');
   await workoutMenu('Delete workout');
   await answer(/Delete workout\?/, 'Delete');
-  await until('the calendar again', (list) => tab('History')(list) && byId('chip-calendar')(list));
-  await tapId('chip-calendar');
+  await until('the history again', (list) => tab('History')(list) && (byId('chip-calendar')(list) || byId('chip-list')(list)));
+  await showCalendar();
   await shows('month-count', '2 workouts');
   await dayHas(today, 2);
   await tapId(`day-${today}`);
@@ -424,12 +424,14 @@ check('22.4 a deleted workout goes from the calendar', async () => {
 
 // ---- Step 23 ----
 
-/** This chip of the group is selected, and no other one. */
-async function selected(prefix, name) {
-  const chip = await reveal(`the chip ${prefix}${name}`, byId(`${prefix}${name}`), (list) => list.find((n) => n.id.startsWith(prefix)));
-  assert.ok(chip.selected, `${prefix}${name} is not selected`);
-  const all = (await view()).filter((n) => n.id.startsWith(prefix) && n.selected).map((n) => n.id);
-  assert.deepEqual(all, [`${prefix}${name}`], 'selected chips of the group');
+/** This choice of the group is checked, and no other one. */
+const selected = async (prefix, name) => assert.deepEqual(await chosen(prefix), [name], `checked choices of ${prefix}`);
+/** The two fields behind "Sets per muscle and week". */
+async function setsAre(min, max) {
+  await openSheet('set-sets');
+  await fieldShows('sets-min', min);
+  await fieldShows('sets-max', max);
+  await closeSheet('set-sets');
 }
 /** A setting on disk. Numbers are compared as numbers. */
 async function stored(key, value) {
@@ -449,8 +451,7 @@ check('23.1 the defaults', async () => {
   await selected('unit-', 'kg');
   await selected('goal-', '3');
   await selected('step-', '1');
-  await fieldShows('sets-min', '10');
-  await fieldShows('sets-max', '20');
+  await setsAre('10', '20');
 });
 
 check('23.2 every choice is saved at once and kept', async () => {
@@ -464,17 +465,15 @@ check('23.2 every choice is saved at once and kept', async () => {
   await stored('step_kg', 10 * 0.45359237);
   await choose('goal-', '5');
   await stored('weekly_goal', 5);
-  await typeInto('sets-min', '8');
-  await typeInto('sets-max', '16');
-  await tapId('sets-min'); // leaves the other field
+  await saveSets('8', '16');
+  await settingShows('set-sets', 'Sets per muscle and week', '8 to 16');
   await stored('sets_min', 8);
   await stored('sets_max', 16);
   await openSettings(); // closes the app completely
   await selected('unit-', 'lb');
   await selected('goal-', '5');
   await selected('step-', '2');
-  await fieldShows('sets-min', '8');
-  await fieldShows('sets-max', '16');
+  await setsAre('8', '16');
 });
 
 check('23.3 pounds everywhere, and back to kg the old numbers', async () => {
@@ -510,9 +509,8 @@ check('23.5 wrong numbers of sets are refused', async () => {
   const number = /Enter a whole number from 1/, order = /The first number can['’]t be larger than the second/;
   for (const [text, message] of [['abc', number], ['0', number], ['25', order]]) {
     await openSettings(); // so that no message of the last round is left
-    await typeInto('sets-min', text);
-    await tapId('sets-max'); // leaves the field
-    await reveal(`the message for "${text}"`, label(message));
+    await saveSets(text, '20');
+    await until(`the message for "${text}", in the open sheet`, (list) => byId('sets-min')(list) && label(message)(list));
     assert.deepEqual(rowsOnDisk("SELECT key, value FROM settings WHERE key LIKE 'sets_m%' ORDER BY key"),
       [{ key: 'sets_max', value: '20' }, { key: 'sets_min', value: '10' }], `the stored numbers after "${text}"`);
   }
@@ -674,7 +672,7 @@ check('R.1 do a workout, find it, correct it, back it up', async () => {
   const { id } = await fromDisk('the finished workout', 'SELECT id FROM workouts WHERE ended_at IS NOT NULL');
   await openTab('History');
   await cardShows(id, dayText(phoneToday()), '2 sets · 800 kg');
-  await tapId('chip-calendar');
+  await showCalendar();
   await dayHas(phoneToday(), 1);
   await tapId(`day-${phoneToday()}`);
   await cardShows(id, '2 sets · 800 kg');
@@ -708,18 +706,23 @@ check('B.1 buttons are at least 48 dp high', async () => {
     if (height < least - 0.5) low.push(`${name}: ${height.toFixed(1)} dp, needed ${least}`);
   };
   const ids = async (least, ...names) => { for (const n of names) await measure(n, byId(n), least); };
-  const CHIP = 36; // Chip of step 06: 36 high, and its hitSlop of 6 makes it 48 for the finger
   prepare((db) => { threeDays(db); oldWorkout(db); });
   await startApp();
   await measure('Save file', button('Save file'));
   await openTab('History');
-  await ids(CHIP, 'chip-list', 'chip-calendar');
-  await ids(48, 'history-d3');
-  await tapId('chip-calendar');
-  await ids(48, 'month-prev', 'month-next', `day-${phoneToday()}`);
+  await ids(48, 'chip-calendar', 'history-d3');
+  await showCalendar();
+  await ids(48, 'chip-list', 'month-prev', 'month-next', `day-${phoneToday()}`);
   await openTab('Settings');
-  await ids(CHIP, 'unit-kg', 'unit-lb', 'goal-1', 'step-0');
-  for (const name of ['Save file', 'Restore from file']) await measure(name, button(name));
+  for (const [row, ...choices] of [['set-unit', 'unit-kg', 'unit-lb'], ['set-goal', 'goal-1', 'goal-7'], ['set-step', 'step-0']]) {
+    await ids(64, row);
+    await openSheet(row);
+    const list = await until(`the choices of ${row}`, (l) => byId(choices[0])(l) && l);
+    // Not with measure(): its swipes would close the sheet.
+    for (const id of choices) if (!((byId(id)(list)?.height ?? 0) / scale >= 47.5)) low.push(`${id} in its sheet`);
+    await closeSheet(row);
+  }
+  await ids(64, 'backup-save', 'backup-restore');
   await openOld();
   await ids(48, 'workout-edit', 'workout-menu');
   await tapId('workout-menu');
@@ -752,11 +755,11 @@ for (const [mode, value] of [['light', 'no'], ['dark', 'yes']]) {
       await openTab('History');
       await until('the list', (list) => list.some((n) => n.id.startsWith('history-')));
       shot(`${mode}-history-list`);
-      await tapId('chip-calendar');
+      await showCalendar();
       await tapId(`day-${phoneToday()}`);
       await until('the workout of today', (list) => byId('month-title')(list) && byId('history-today')(list));
       shot(`${mode}-calendar-today`);
-      await tapId('chip-list');
+      await showList();
       await openCard('w1');
       shot(`${mode}-workout-reading`);
       await startEditing();
@@ -772,7 +775,7 @@ for (const [mode, value] of [['light', 'no'], ['dark', 'yes']]) {
       shot(`${mode}-change-date-error`);
       await openSettings();
       shot(`${mode}-settings-top`);
-      await reveal('the backup section', button('Restore from file'));
+      await reveal('the backup section', byId('backup-restore'));
       scroll(0.6);
       shot(`${mode}-settings-backup`);
     } finally { adb('shell', 'cmd', 'uimode', 'night', 'no'); }

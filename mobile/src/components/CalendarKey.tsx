@@ -3,8 +3,8 @@ import type { Shade } from '@/analytics/shade';
 import { AppText } from '@/components/ui';
 import { space, useTheme } from '@/theme';
 
-/** How much of the accent color lies over the background. Light enough at 1 and 2 for the usual text color. */
-const STRENGTH: Record<Shade, number> = { 0: 0, 1: 0.22, 2: 0.48, 3: 1 };
+/** How much of the accent color lies over the background. Light enough at 1 and 2 for the usual text color in every theme. */
+const STRENGTH: Record<Shade, number> = { 0: 0, 1: 0.16, 2: 0.36, 3: 1 };
 
 /** The filled circle behind the number of a day. */
 export function ShadeCircle({ shade, size }: { shade: Shade; size: number }) {

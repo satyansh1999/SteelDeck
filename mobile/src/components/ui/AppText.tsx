@@ -3,7 +3,8 @@ import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 import { useTheme } from '@/theme';
 
 type Props = {
-  variant?: 'title' | 'heading' | 'body' | 'small';
+  /** section: the small title above a card. heading: the title in a card. */
+  variant?: 'title' | 'heading' | 'section' | 'body' | 'small';
   dim?: boolean;
   children: ReactNode;
   style?: StyleProp<TextStyle>;
@@ -11,11 +12,12 @@ type Props = {
 
 export function AppText({ variant = 'body', dim = false, children, style }: Props) {
   const theme = useTheme();
-  const isHeader = variant === 'title' || variant === 'heading';
+  const isHeader = variant === 'title' || variant === 'heading' || variant === 'section';
+  const color = variant === 'section' ? theme.accent : dim ? theme.textDim : theme.text;
   return (
     <Text
       accessibilityRole={isHeader ? 'header' : undefined}
-      style={[styles[variant], { color: dim ? theme.textDim : theme.text }, style]}
+      style={[styles[variant], { color }, style]}
     >
       {children}
     </Text>
@@ -24,7 +26,8 @@ export function AppText({ variant = 'body', dim = false, children, style }: Prop
 
 const styles = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '600' },
-  heading: { fontSize: 18, fontWeight: '600' },
+  heading: { fontSize: 16, fontWeight: '600' },
+  section: { fontSize: 14, fontWeight: '600' },
   body: { fontSize: 16 },
   small: { fontSize: 13 },
 });

@@ -1,28 +1,23 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { announce } from '@/announce';
 import { useDbQuery, write } from '@/appDb';
 import { shareBackup } from '@/backup/backupFile';
 import { backupSaved, backupStatus, REMIND_FROM, unsavedText, unsavedWorkouts } from '@/backup/backupStatus';
-import { Button, Card } from '@/components/ui';
+import { Tap } from '@/components/ui';
 import { space, useTheme } from '@/theme';
 
 const SAVED_MS = 4000;
-const QUESTION = 'Did you save the file?';
-const SAVED = `Saved. Next reminder after ${REMIND_FROM} workouts.`;
-const FAILED = 'The backup file could not be made. Try again.';
+export const QUESTION = 'Did you save the file?';
+export const SAVED = `Saved. Next reminder after ${REMIND_FROM} workouts.`;
+export const FAILED = 'The backup file could not be made. Try again.';
 
 /** asking: the share sheet was closed, the file is from `at`. */
 type Step = { name: 'idle' | 'sharing' | 'failed' | 'saved' } | { name: 'asking'; at: number };
 
-/**
- * Saves the backup file, and counts it only if the user says so. In the settings it is always there,
- * on the first tab only when enough workouts are in no backup.
- */
-export function BackupPrompt({ place }: { place: 'first-tab' | 'settings' }) {
-  const theme = useTheme();
-  const { remind } = useDbQuery(backupStatus);
-  const unsaved = useDbQuery(unsavedWorkouts);
+/** Makes the backup file, and counts it only if the user says so. For the first tab and the settings. */
+export function useSaveBackup() {
   const [step, setStep] = useState<Step>({ name: 'idle' });
   // The state is drawn a moment later, too late for a double tap.
   const sharing = useRef(false);
@@ -52,38 +47,54 @@ export function BackupPrompt({ place }: { place: 'first-tab' | 'settings' }) {
     setStep({ name: 'saved' });
     announce(SAVED);
   };
+  const notYet = () => setStep({ name: 'idle' });
+  return { step, save, yes, notYet };
+}
 
-  if (place === 'first-tab' && !remind && step.name === 'idle') return null;
+/**
+ * On the first tab, only when enough workouts are in no backup. One quiet line and no card: it reminds,
+ * and must not compete with starting a workout. In the settings it is a row, see BackupSection.
+ */
+export function BackupPrompt() {
+  const theme = useTheme();
+  const { remind } = useDbQuery(backupStatus);
+  const unsaved = useDbQuery(unsavedWorkouts);
+  const { step, save, yes, notYet } = useSaveBackup();
+
+  if (!remind && step.name === 'idle') return null;
   const asking = step.name === 'asking';
-  const text = asking ? QUESTION : step.name === 'saved' ? SAVED : unsavedText(unsaved);
+  const failed = step.name === 'failed';
+  const text = asking ? QUESTION : step.name === 'saved' ? SAVED : failed ? FAILED : unsavedText(unsaved);
   return (
-    <Card>
-      <View style={styles.content} testID="backup-prompt">
-        {text ? <Text testID="backup-text" accessibilityLiveRegion="polite" style={[styles.text, { color: theme.text }]}>{text}</Text> : null}
-        {step.name === 'failed' ? (
-          <Text accessibilityLiveRegion="polite" style={[styles.text, { color: theme.danger }]}>{FAILED}</Text>
-        ) : null}
-        {asking ? (
-          <View style={styles.answers}>
-            <View style={styles.answer}><Button kind="plain" label="Not yet" onPress={() => setStep({ name: 'idle' })} /></View>
-            <View style={styles.answer}><Button label="Yes" onPress={() => yes(step.at)} /></View>
-          </View>
-        ) : step.name === 'saved' ? null : (
-          <Button
-            kind={place === 'settings' ? 'primary' : 'plain'}
-            label="Save file"
-            onPress={() => void save()}
-            disabled={step.name === 'sharing'}
-          />
-        )}
-      </View>
-    </Card>
+    <View style={styles.line} testID="backup-prompt">
+      <Ionicons name={step.name === 'saved' ? 'checkmark' : 'cloud-upload-outline'} size={16} color={theme.textDim} importantForAccessibility="no" accessibilityElementsHidden />
+      <Text testID="backup-text" accessibilityLiveRegion="polite" style={[styles.text, { color: failed ? theme.danger : theme.textDim }]}>{text}</Text>
+      {asking ? (
+        <>
+          <Word label="Not yet" onPress={notYet} />
+          <Word label="Yes" onPress={() => yes(step.at)} />
+        </>
+      ) : step.name === 'saved' ? null : (
+        <Word label="Save file" onPress={() => void save()} disabled={step.name === 'sharing'} />
+      )}
+    </View>
+  );
+}
+
+/** A button that looks like a word, with the full size to touch. */
+function Word({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
+  const theme = useTheme();
+  return (
+    <Tap onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} style={[styles.word, disabled && styles.disabled]}>
+      <Text style={[styles.label, { color: theme.accent }]}>{label}</Text>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space.m },
-  text: { fontSize: 16 },
-  answers: { flexDirection: 'row', gap: space.m },
-  answer: { flex: 1 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 48 },
+  text: { flex: 1, fontSize: 13 },
+  word: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs },
+  disabled: { opacity: 0.4 },
+  label: { fontSize: 13, fontWeight: '600' },
 });

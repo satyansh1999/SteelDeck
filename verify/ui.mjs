@@ -29,7 +29,7 @@ export function nodes() {
     const [x1, y1, x2, y2] = get('bounds').match(/-?\d+/g).map(Number);
     return {
       text: get('text'), desc: get('content-desc'), id: get('resource-id').replace(/^.*\//, ''),
-      input: /EditText/.test(get('class')), clickable: get('clickable') === 'true', selected: get('selected') === 'true',
+      input: /EditText/.test(get('class')), role: get('class').replace(/^.*\./, ''), clickable: get('clickable') === 'true', selected: get('selected') === 'true',
       checked: get('checked') === 'true',
       x1, y1, x2, y2, x: (x1 + x2) >> 1, y: (y1 + y2) >> 1, width: x2 - x1, height: y2 - y1,
     };
@@ -156,6 +156,27 @@ export function scroll(dy) {
   const middle = height * 0.48;
   swipe(width / 2, middle + (dy * height) / 2, width / 2, middle - (dy * height) / 2, 700);
 }
+/** Short flicks to the top of a page, until nothing moves. */
+export async function toTop() {
+  const { width, height } = screenSize();
+  for (let i = 0, before; i < 10; i++) {
+    for (let j = 0; j < 2; j++) swipe(width / 2, height * 0.35, width / 2, height * 0.85, 120);
+    const now = picture(await view());
+    if (now === before) return;
+    before = now;
+  }
+}
+/** Goes down a page, half a screen at a time, and calls visit(nodes) at every place. */
+export async function walk(visit, limit = 15) {
+  let list = await view();
+  for (let i = 0; i < limit; i++) {
+    visit(list);
+    const before = picture(list);
+    scroll(0.5);
+    list = await view();
+    if (picture(list) === before) return;
+  }
+}
 function scrollSideways(y, dx) {
   const { width } = screenSize();
   swipe(width * (0.5 + dx / 2), y, width * (0.5 - dx / 2), y, 700);
@@ -197,7 +218,10 @@ export async function reveal(what, find, sibling) {
   }
   list = hit ? [] : nodes();
   assert.ok(hit, `${what}: not found, also not by scrolling. On screen: ${seen(list)}`);
-  // A tap on a list that still glides only stops it, so wait until the place is the same twice.
+  return steady(find, hit);
+}
+/** A tap on a list that still glides only stops it, so wait until the place is the same twice. */
+async function steady(find, hit) {
   for (let i = 0; i < 10; i++) {
     const now = find(nodes()) || null;
     if (now && now.x === hit.x && now.y === hit.y) return now;
@@ -219,9 +243,13 @@ export async function idsWith(prefix) {
   return [...ids].sort();
 }
 
-/** Selects the chip <prefix><name>, for example main-chest. A selected chip is not tapped again. */
+/**
+ * Selects the chip <prefix><name>, for example main-chest. A selected chip is not tapped again.
+ * The choices of the settings are in a sheet behind their row, which is opened and closed here.
+ */
 export async function choose(prefix, name) {
   const id = `${prefix}${name}`;
+  if (SHEETS[prefix]) return chooseInSheet(SHEETS[prefix], id);
   await hideKeyboard();
   const chip = await reveal(`chip with testID "${id}"`, byId(id), (list) => list.find((n) => n.id.startsWith(prefix)));
   if (chip.selected) return;
@@ -247,7 +275,113 @@ export async function heightOf(name) {
   return Math.max(...heights) / (density() / 160);
 }
 
+// ---- Sheets ----
+
+/** Which row of the settings opens the sheet with these choices. */
+const SHEETS = { 'unit-': 'set-unit', 'goal-': 'set-goal', 'step-': 'set-step', 'theme-': 'set-theme', 'mode-': 'set-mode' };
+/** These stay open after a choice, the others close by themselves. */
+const STAY_OPEN = ['set-theme', 'set-mode'];
+
+/** Taps the row or chip that opens a sheet. A sheet is a window of its own: the page behind it can't be read any more. */
+export async function openSheet(id, sibling) {
+  await hideKeyboard();
+  tap(await reveal(`testID "${id}"`, byId(id), sibling));
+  await until(`the sheet of "${id}" opens`, (list) => !byId(id)(list));
+}
+/** With "Done" if the sheet has it, else with Back. */
+export async function closeSheet(id) {
+  await hideKeyboard();
+  const done = button('Done')(await view());
+  if (done) tap(done); else key(4);
+  await until(`the sheet of "${id}" closes`, byId(id));
+}
+/** The choices in a sheet, without its buttons and the shade behind it. */
+export function sheetRows(list) {
+  const { width, height } = screenSize();
+  return list.filter((n) => n.clickable && !n.input && n.width > width * 0.6 && n.height < height * 0.2
+    && !/^(Done|Clear|Close|Save)$/.test(n.desc || n.text));
+}
+/**
+ * Like scan(), but only swipes on the choices: a swipe on the shade would be a tap that closes the
+ * sheet. A short list is completely in view and is not swiped at all.
+ */
+async function scanSheet(visit) {
+  const { width, height } = screenSize();
+  const choices = () => until('the choices in the sheet', (l) => sheetRows(l).length > 0 && l);
+  let list = await choices();
+  let hit = visit(list);
+  for (const direction of [1, -1]) {
+    for (let i = 0; !hit && i < 12; i++) {
+      const all = sheetRows(list);
+      const top = Math.min(...all.map((n) => n.y1)), bottom = Math.max(...all.map((n) => n.y2));
+      if (bottom - top < height * 0.3) return undefined;
+      const [low, high] = [top + (bottom - top) * 0.8, top + (bottom - top) * 0.25];
+      const before = picture(list);
+      swipe(width / 2, direction > 0 ? low : high, width / 2, direction > 0 ? high : low, 700);
+      list = await choices();
+      hit = visit(list);
+      if (picture(list) === before) break;
+    }
+  }
+  return hit || undefined;
+}
+/** Finds a choice in the open sheet, scrolling if needed. */
+export async function revealChoice(id) {
+  const hit = await scanSheet(byId(id));
+  assert.ok(hit, `choice "${id}": not in the sheet. On screen: ${seen(nodes())}`);
+  return steady(byId(id), hit);
+}
+async function chooseInSheet(rowId, id) {
+  await openSheet(rowId);
+  const choice = await revealChoice(id);
+  if (!choice.checked) {
+    tap(choice);
+    if (!STAY_OPEN.includes(rowId)) {
+      await until(`the sheet closes after "${id}"`, byId(rowId));
+      return;
+    }
+    await until(`"${id}" is checked`, (list) => byId(id)(list)?.checked);
+  }
+  await closeSheet(rowId);
+}
+/** Which choices of a setting are checked, for example chosen('unit-') gives ['kg']. Opens and closes the sheet. */
+export async function chosen(prefix) {
+  const found = new Set();
+  await openSheet(SHEETS[prefix]);
+  await until(`the choices ${prefix}`, (list) => list.some((n) => n.id.startsWith(prefix)));
+  await scanSheet((list) => { for (const n of list) if (n.checked && n.id.startsWith(prefix)) found.add(n.id.slice(prefix.length)); });
+  await closeSheet(SHEETS[prefix]);
+  return [...found];
+}
+
+// ---- Colors on the screen ----
+
+/** The colors of the screen now, as a function (x, y) to "#RRGGBB". */
+export function pixels() {
+  const raw = execFileSync(join(sdk(), 'platform-tools', exe('adb')), ['exec-out', 'screencap'], { maxBuffer: 64 * 1024 * 1024 });
+  const [width, height] = [raw.readUInt32LE(0), raw.readUInt32LE(4)];
+  const start = raw.length - width * height * 4;
+  return (x, y) => `#${raw.subarray(start + (y * width + x) * 4, start + (y * width + x) * 4 + 3).toString('hex').toUpperCase()}`;
+}
+/** Which part of an element has this color, from 0 to 1. */
+export function share(node, color) {
+  const at = pixels(), wanted = color.toUpperCase();
+  let hits = 0, all = 0;
+  for (let y = node.y1 + 1; y < node.y2; y += 3) for (let x = node.x1 + 1; x < node.x2; x += 3) { all++; if (at(x, y) === wanted) hits++; }
+  return hits / all;
+}
+/** Waits until at least this part of an element has the color. `find` is a finder, or a place that does not move. */
+export async function hasColor(what, find, color, least) {
+  const node = typeof find === 'function' ? await reveal(what, find) : find;
+  const end = Date.now() + 6000;
+  let now;
+  do { now = share(node, color); } while (now < least && Date.now() < end);
+  assert.ok(now >= least, `${what}: ${(now * 100).toFixed(1)} % has ${color}, expected at least ${least * 100} %`);
+}
+
 // ---- The app ----
+
+export const TABS = ['Workout', 'History', 'Progress', 'Exercises'];
 
 const inTabBar = (n) => n.y > screenSize().height * 0.85;
 export const tab = (name) => (list) => biggest(list.filter((n) => inTabBar(n)
@@ -263,11 +397,31 @@ export async function startApp() {
   launch();
   await until('the tab bar with "Exercises" shows after the start', tab('Exercises'), 120_000);
 }
+const tabBar = (list) => TABS.every((name) => tab(name)(list));
+/** The title of a page. The gear is also called "Settings". */
+export const title = (name) => (list) => list.find((n) => !inTabBar(n) && !n.input && n.id !== 'gear'
+  && n.y < screenSize().height * 0.4 && (n.text === name || n.desc === name));
+const settingsPage = (list) => (tabBar(list) ? undefined : title('Settings')(list));
+
+/** Opens a tab, or the settings behind the gear. From the settings it goes back to the tabs first. */
 export async function openTab(name) {
   await hideKeyboard();
+  if (name === 'Settings') {
+    const at = await until('the gear or the settings', (list) => settingsPage(list) ?? byId('gear')(list));
+    if (at.id === 'gear') tap(at);
+    return until('the page of the settings', (list) => byId('set-mode')(list) && settingsPage(list));
+  }
+  if (settingsPage(await view())) await toTabs();
   tap(await until(`tab "${name}"`, tab(name)));
-  return until(`the title "${name}" shows outside the tab bar`, (list) => list.find((n) => !inTabBar(n) && !n.input
-    && n.y < screenSize().height * 0.4 && (n.text === name || n.desc === name)));
+  return until(`the title "${name}" shows outside the tab bar`, title(name));
+}
+/** Back to a screen with the tab bar. */
+export async function toTabs() {
+  if (settingsPage(await view())) await goBack();
+  for (let i = 0; i < 4; i++) {
+    try { return await until('the tab bar', tabBar, 3000); } catch { await goBack(); }
+  }
+  return until('the tab bar after going back', tabBar);
 }
 /** Starts the app and opens the list without search or muscle. */
 export async function openList() {

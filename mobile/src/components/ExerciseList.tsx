@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useDbQuery } from '@/appDb';
-import { AppText, Chip, EmptyState, Field } from '@/components/ui';
+import { AppText, Chip, EmptyState, FAB_SPACE, Field, type FabScroll } from '@/components/ui';
 import { MUSCLES, type Muscle } from '@/data/muscles';
 import { listExercises, type Exercise } from '@/repo/exerciseRepo';
 import { space, useTheme } from '@/theme';
@@ -14,12 +14,17 @@ export function capitalize(word: string): string {
 interface Props {
   onSelect: (exercise: Exercise) => void;
   includeArchived?: boolean;
+  /** Of a floating button above the list. */
+  fabScroll?: FabScroll;
+  /** Between the search and the list. */
+  between?: ReactNode;
 }
 
-export function ExerciseList({ onSelect, includeArchived = false }: Props) {
+export function ExerciseList({ onSelect, includeArchived = false, fabScroll, between }: Props) {
   const theme = useTheme();
   const [search, setSearch] = useState('');
   const [muscle, setMuscle] = useState<Muscle | undefined>(undefined);
+  const limited = search.trim() !== '' || muscle !== undefined;
   const list = useRef<FlatList<Exercise>>(null);
   const exercises = useDbQuery(
     (db) => listExercises(db, { search, muscle, includeArchived }),
@@ -33,7 +38,7 @@ export function ExerciseList({ onSelect, includeArchived = false }: Props) {
 
   return (
     <View style={styles.container}>
-      <Field label="Search" value={search} onChangeText={setSearch} placeholder="Name of the exercise" />
+      <Field label="Search" hideLabel value={search} onChangeText={setSearch} placeholder="Name of the exercise" />
       <ScrollView
         horizontal
         style={styles.chips}
@@ -46,6 +51,7 @@ export function ExerciseList({ onSelect, includeArchived = false }: Props) {
           <Chip key={m} label={capitalize(m)} selected={muscle === m} onPress={() => setMuscle(m)} />
         ))}
       </ScrollView>
+      {between}
       <FlatList
         ref={list}
         style={styles.list}
@@ -53,7 +59,21 @@ export function ExerciseList({ onSelect, includeArchived = false }: Props) {
         keyExtractor={(exercise) => exercise.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        ListEmptyComponent={<EmptyState title="No exercise found" text="Try another name or muscle." />}
+        onScroll={fabScroll?.onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={[styles.content, fabScroll && styles.free]}
+        ListEmptyComponent={limited ? (
+          <EmptyState
+            testID="empty-exercises"
+            icon="search-outline"
+            title="No exercise found"
+            text="Try another name or muscle."
+            action={{ label: 'Show all', kind: 'plain', onPress: () => { setSearch(''); setMuscle(undefined); } }}
+          />
+        ) : (
+          // Only if all of them are archived, in a list that leaves those out.
+          <EmptyState icon="list-outline" title="No exercises" text={'Make one with "New exercise".'} />
+        )}
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
@@ -78,8 +98,11 @@ export function ExerciseList({ onSelect, includeArchived = false }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, gap: space.s },
   // Room above and below, so that the larger touch area of the chips is not cut off.
-  chips: { flexGrow: 0, flexShrink: 0 },
-  chipsContent: { gap: space.m, paddingVertical: 6 },
+  // They reach to both edges of the screen, over the padding of the page.
+  chips: { flexGrow: 0, flexShrink: 0, marginHorizontal: -space.l },
+  chipsContent: { gap: space.s, paddingVertical: 6, paddingHorizontal: space.l },
   list: { flex: 1 },
+  content: { flexGrow: 1 },
+  free: { paddingBottom: FAB_SPACE },
   row: { minHeight: 56, justifyContent: 'center', paddingVertical: space.s, borderBottomWidth: StyleSheet.hairlineWidth },
 });

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { after, before, test } from 'node:test';
 import { PKG, clearLog, fatalErrors, isRunning, screenshot } from './device.mjs';
-import { addDays, assertEmulator, cardShows, dated, openCalendar, openHistory, openSettings, phoneToday, removeCachedBackups, removeDownloads, usePhoneTime, weekdayOf, workoutMenu } from './history.mjs';
+import { addDays, assertEmulator, cardShows, dated, openHistory, phoneToday, removeCachedBackups, removeDownloads, showCalendar, swipeCard as swipe, usePhoneTime, weekdayOf, workoutMenu } from './history.mjs';
 import { adb } from './lib.mjs';
 import { button, byId, density, field, forgetScreenSize, goBack, label, openTab, press, reveal, scroll, startApp, tab, typeInto, until, view } from './ui.mjs';
 import { answer, installFastDump, keepFreshDb, onDisk, prepare, removeFastDump, tapId, tick } from './workout.mjs';
@@ -79,24 +79,19 @@ function months(db) {
   dated(db, { id: 'm2', name: 'Leg day', date: day(-5), exercises: [{ ex: SQUAT, sets: [{ w: 100, r: 5 }] }] });
   dated(db, { id: 'm3', name: 'Upper body', date: day(-45), exercises: [bench({ w: 55, r: 8 })] });
 }
-/** A swipe to the left over this part of the width of a card, slow enough not to count as a flick. */
-async function swipe(id, part) {
-  const card = await reveal(`the card of "${id}"`, byId(`history-${id}`));
-  const from = card.x2 - card.width * 0.08;
-  adb('shell', 'input', 'swipe', ...[from, card.y, from - card.width * part, card.y, 900].map((n) => String(Math.round(n))));
-}
+/** Those smaller than 48 dp. All are measured at the same scroll positions: an edge can cut one off. */
 async function low(...finders) {
-  const found = [];
-  for (const [name, find] of finders) {
-    await reveal(name, find);
-    // The tab bar can hide a part of it: the largest of three positions counts.
-    const seen = [find(await view())];
-    for (const d of [0.15, -0.3]) { scroll(d); seen.push(find(await view())); }
-    const node = { width: Math.max(...seen.map((n) => n?.width ?? 0)), height: Math.max(...seen.map((n) => n?.height ?? 0)) };
-    const dp = (n) => n / (density() / 160);
-    if (dp(node.height) < 47.5 || dp(node.width) < 47.5) found.push(`${name}: ${dp(node.width).toFixed(1)} x ${dp(node.height).toFixed(1)}`);
+  const size = new Map(finders.map(([name]) => [name, [0, 0]]));
+  for (const d of [0, 0.25, 0.25]) {
+    if (d) scroll(d);
+    const list = await view();
+    for (const [name, find] of finders) {
+      const node = find(list);
+      if (node) size.set(name, [Math.max(size.get(name)[0], node.width), Math.max(size.get(name)[1], node.height)]);
+    }
   }
-  return found;
+  const dp = (n) => n / (density() / 160);
+  return [...size].filter(([, [w, h]]) => dp(w) < 47.5 || dp(h) < 47.5).map(([name, [w, h]]) => `${name}: ${dp(w).toFixed(1)} x ${dp(h).toFixed(1)}`);
 }
 
 check('K.10 the first tab: this week, next up and the rows', async () => {
@@ -153,7 +148,7 @@ check('K.13 the search and the totals of the months', async () => {
   await until('the note', (l) => byId('history-m1')(l) && !byId('history-m3')(l));
   await typeInto('Search', 'zzz');
   await until('nothing', label(/^No workout found$/));
-  await press('Clear search');
+  await press('Clear all');
   await until('all', (l) => byId('history-m1')(l) && byId('history-m2')(l));
   await typeInto('Search', 'leg');
   await until('only legs', (l) => byId('history-m2')(l) && !byId('history-m1')(l));
@@ -266,8 +261,7 @@ for (const [mode, night] of [['light', 'no'], ['dark', 'yes'], ['small', 'no']])
       await sleep(500);
       shot(`${mode}-undo`);
       await tapId('undo');
-      await tapId('chip-calendar');
-      await until('the calendar', byId('month-title'));
+      await showCalendar();
       await tapId('month-prev');
       await sleep(500);
       shot(`${mode}-calendar`);

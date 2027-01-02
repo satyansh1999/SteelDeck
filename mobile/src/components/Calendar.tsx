@@ -97,7 +97,7 @@ function Day({ date, workouts, sets, shade, today, selected, onPress }: DayProps
       accessibilityLabel={`${formatDay(date)}, ${countText(workouts)}`}
       accessibilityHint={[today && 'Today', trained && `${sets} ${sets === 1 ? 'set' : 'sets'}`].filter(Boolean).join(', ') || undefined}
       accessibilityState={{ selected }}
-      style={({ pressed }) => [styles.cell, selected && { borderColor: theme.text, backgroundColor: theme.card }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.cell, selected && { borderColor: theme.text }, pressed && styles.pressed]}
     >
       <View style={[styles.ring, today && { borderColor: theme.accent }]}>
         <View style={styles.circle}>

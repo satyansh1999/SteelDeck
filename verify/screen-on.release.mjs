@@ -3,12 +3,12 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { PKG, screenshot, tap } from './device.mjs';
 import { ROOT, adb } from './lib.mjs';
-import { button, byId, field, goBack, hideKeyboard, openTab, press, reveal, startApp, typeInto, until } from './ui.mjs';
+import { button, byId, choose, field, goBack, hideKeyboard, openTab, press, reveal, startApp, typeInto, until } from './ui.mjs';
 import { installFastDump, openLink, pickExercise, poll, removeFastDump, screenKeptOn, tick } from './workout.mjs';
 
 before(() => {
   try { adb('uninstall', PKG); } catch { /* not installed */ }
-  adb('install', join(ROOT, 'dist', 'steeldeck-0.1.0.apk'));
+  adb('install', join(ROOT, 'dist', 'steeldeck-2.0.0.apk'));
   // The notification permission is not granted: a question at the first tick would stop check 21.1.
   installFastDump();
 });
@@ -57,10 +57,9 @@ test('27.1 the charts of an exercise show', async () => {
 test('T.9 and T.10 a color theme can be chosen and stays after a restart', async () => {
   await startApp();
   await openTab('Settings');
-  tap(await reveal('Violet', byId('theme-violet')));
-  await until('Violet is checked', (list) => byId('theme-violet')(list)?.checked);
+  await choose('theme-', 'violet');
   await startApp();
   await openTab('Settings');
-  await until('Violet is still checked', (list) => byId('theme-violet')(list)?.checked);
+  await until('the row names the theme', (list) => /Violet/.test(byId('set-theme')(list)?.desc ?? ''));
   screenshot('release', 'theme');
 });

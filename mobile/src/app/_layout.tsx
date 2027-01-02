@@ -2,12 +2,12 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { initDatabase } from '@/appDb';
 import { UndoBar } from '@/components/UndoBar';
 import { scheduleExpiryNotice } from '@/expiryNotice';
-import { loadTheme, space, useTheme } from '@/theme';
+import { loadTheme, space, useShade, useTheme } from '@/theme';
 
 /** From the list of a workout, which is a modal, the form opens as a modal above it. */
 function editOptions({ route }: { route: { params?: object } }): { title: string; presentation: 'modal' | 'card' } {
@@ -20,13 +20,14 @@ export default function RootLayout() {
     try { initDatabase(); loadTheme(); return null; } catch (e) { return String(e); }
   });
   const theme = useTheme();
-  const dark = useColorScheme() === 'dark';
+  const dark = useShade() === 'dark';
   const navigationTheme = useMemo(() => {
     const base = dark ? DarkTheme : DefaultTheme;
     return {
       ...base,
       colors: {
-        primary: theme.accent, background: theme.background, card: theme.card,
+        // Header, page and tab bar are one surface.
+        primary: theme.accent, background: theme.background, card: theme.background,
         text: theme.text, border: theme.border, notification: theme.danger,
       },
     };
@@ -52,13 +53,15 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.fill}>
       <ThemeProvider value={navigationTheme}>
         <StatusBar style={dark ? 'light' : 'dark'} />
-        <Stack>
+        <Stack screenOptions={{ headerShadowVisible: false, headerTitleAlign: 'left', headerTitleStyle: styles.header }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="exercise/[id]" options={{ title: 'Exercise' }} />
           <Stack.Screen name="exercise/edit" options={editOptions} />
           <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
           <Stack.Screen name="workout/add-exercise" options={{ title: 'Add exercise', presentation: 'modal' }} />
           <Stack.Screen name="workout/summary" options={{ title: 'Summary' }} />
+          <Stack.Screen name="workouts" options={{ title: 'Workouts' }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="recently-deleted" options={{ title: 'Recently deleted' }} />
           <Stack.Screen name="routine/edit" options={{ title: 'Routine' }} />
           <Stack.Screen name="chart-test" options={{ title: 'Chart test' }} />
@@ -72,5 +75,6 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   error: { flex: 1, justifyContent: 'center', padding: space.xl, gap: space.m },
+  header: { fontSize: 22, fontWeight: '600' },
   title: { fontSize: 18, fontWeight: '600' },
 });
