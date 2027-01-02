@@ -258,9 +258,9 @@ check('12.7 the sets of last time show in their rows and can be copied', async (
     db.workout(open(bench({}, {}, {}), { ex: 'ex-plank', sets: [{}] }));
   });
   await openWorkout();
-  await shows('e1-s1-previous', /^60 x 8$/);
-  await shows('e1-s2-previous', /^62\.5 x 6$/);
-  assert.doesNotMatch(textOf('e1-s3-previous')(await view()) ?? '', / x /, 'row 3 has no set of last time');
+  await shows('e1-s1-previous', /^60 × 8$/);
+  await shows('e1-s2-previous', /^62\.5 × 6$/);
+  assert.doesNotMatch(textOf('e1-s3-previous')(await view()) ?? '', / × /, 'row 3 has no set of last time');
   await tapId('e1-s2-previous');
   await until('62.5 and 6 in the fields of row 2', (list) => byId('e1-s2-weight')(list)?.text === '62.5' && byId('e1-s2-reps')(list)?.text === '6');
   await tick('e1-s2');
@@ -431,7 +431,7 @@ check('15.4 the summary has the right numbers and keeps the note', async () => {
   await shows('summary-duration', /\b4[5-7](:\d\d| min)/);
   await shows('summary-sets', /\b3\b/);
   await shows('summary-volume', /\b625\b/); // 60 x 5 + 65 x 5, without the warm-up
-  await reveal('65 x 5 as the best set of Bench press, not the warm-up', label(/\b65( ?kg)? x 5\b/));
+  await reveal('65 x 5 as the best set of Bench press, not the warm-up', label(/Bench press · 65 kg × 5/));
   await reveal('the exercise "Dip"', label(/\bDip\b/));
   await typeInto('Notes', 'Felt good');
   await press('Done');

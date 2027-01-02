@@ -1,10 +1,10 @@
-// Checks 17.7 and 21.1 (screen) on the release APK in dist/. A debug app of Expo always keeps the screen on.
+// Checks 17.7, 21.1 (screen) and 27.1 (charts) on the release APK in dist/. A debug app of Expo always keeps the screen on.
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { PKG, tap } from './device.mjs';
+import { PKG, screenshot, tap } from './device.mjs';
 import { ROOT, adb } from './lib.mjs';
-import { button, byId, field, goBack, hideKeyboard, openTab, press, startApp, typeInto, until } from './ui.mjs';
-import { installFastDump, pickExercise, poll, removeFastDump, screenKeptOn, tick } from './workout.mjs';
+import { button, byId, field, goBack, hideKeyboard, openTab, press, reveal, startApp, typeInto, until } from './ui.mjs';
+import { installFastDump, openLink, pickExercise, poll, removeFastDump, screenKeptOn, tick } from './workout.mjs';
 
 before(() => {
   try { adb('uninstall', PKG); } catch { /* not installed */ }
@@ -45,4 +45,11 @@ test('21.1 the screen may turn off while an old workout is read', async () => {
   tap(await until('the card', (list) => list.find((n) => n.id.startsWith('history-'))));
   await until('the old workout', button('Edit'));
   await poll('the screen may turn off', () => !screenKeptOn());
+});
+
+// The release app finds its files in another way than Metro does (docs/platform-notes.md, P31).
+test('27.1 the charts of an exercise show', async () => {
+  openLink('exercise/ex-bench-press');
+  for (const id of ['ex-e1rm-plot', 'ex-top-plot', 'ex-volume-plot']) await reveal(id, byId(id));
+  screenshot('release', 'exercise');
 });

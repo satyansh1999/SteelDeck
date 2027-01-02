@@ -1,12 +1,16 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { FlatList, StyleSheet, TextInput } from 'react-native';
+import { useDbQuery } from '@/appDb';
 import { ExerciseCard } from '@/components/workout/ExerciseCard';
-import type { WorkoutExercise } from '@/repo/workoutRepo';
+import type { RepRange } from '@/components/workout/TargetStrip';
+import { useVisit } from '@/components/workout/useEarlier';
+import { getRoutine } from '@/repo/routineRepo';
+import type { Workout, WorkoutExercise } from '@/repo/workoutRepo';
+import { readSettings } from '@/settings';
 import { space } from '@/theme';
 
 interface Props {
-  workoutId: string;
-  exercises: WorkoutExercise[];
+  workout: Workout;
   header: ReactElement;
   empty: ReactElement;
   footer?: ReactElement;
@@ -14,7 +18,22 @@ interface Props {
   endedAt?: number;
 }
 
-export function WorkoutList({ workoutId, exercises, header, empty, footer, endedAt }: Props) {
+const USUAL_RANGE: RepRange = { min: 8, max: 12 };
+
+/** What the targets need: the reps of the routine, and the weight step. Read once for all cards. */
+function usePlan(routineId: string | null) {
+  return useDbQuery((db) => {
+    const ranges = new Map<string, RepRange>();
+    for (const { exerciseId, repMin, repMax } of (routineId && getRoutine(db, routineId)?.exercises) || []) {
+      if (repMin !== null && repMax !== null && !ranges.has(exerciseId)) ranges.set(exerciseId, { min: repMin, max: repMax });
+    }
+    return { ranges, stepKg: readSettings(db).stepKg };
+  }, [routineId]);
+}
+
+export function WorkoutList({ workout, header, empty, footer, endedAt }: Props) {
+  const visit = useVisit();
+  const { ranges, stepKg } = usePlan(workout.routineId);
   const list = useRef<FlatList<WorkoutExercise>>(null);
   const offset = useRef(0);
   const height = useRef(0);
@@ -46,9 +65,20 @@ export function WorkoutList({ workoutId, exercises, header, empty, footer, ended
       ref={list}
       style={styles.list}
       contentContainerStyle={styles.content}
-      data={exercises}
+      data={workout.exercises}
       keyExtractor={(exercise) => exercise.id}
-      renderItem={({ item, index }) => <ExerciseCard exercise={item} workoutId={workoutId} index={index + 1} endedAt={endedAt} />}
+      renderItem={({ item, index }) => (
+        <ExerciseCard
+          exercise={item}
+          workoutId={workout.id}
+          startedAt={workout.startedAt}
+          index={index + 1}
+          endedAt={endedAt}
+          range={ranges.get(item.exerciseId) ?? USUAL_RANGE}
+          stepKg={stepKg}
+          visit={visit}
+        />
+      )}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       ListFooterComponent={footer}

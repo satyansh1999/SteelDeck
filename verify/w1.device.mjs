@@ -103,7 +103,7 @@ check('R01.1 Repeat gives each set its own values, and four taps tick all', asyn
   await startApp();
   await press('Repeat Earlier');
   await inWorkout();
-  assert.deepEqual(await setRows(4), ['W | 40 x 10 | 40 | 10', '1 | 60 x 8 | 60 | 8', '2 | 62.5 x 6 | 62.5 | 6', '3 | 65 x 4 | 65 | 4']);
+  assert.deepEqual(await setRows(4), ['W | 40 × 10 | 40 | 10', '1 | 60 × 8 | 60 | 8', '2 | 62.5 × 6 | 62.5 | 6', '3 | 65 × 4 | 65 | 4']);
   for (const i of [1, 2, 3, 4]) await tick(`e1-s${i}`);
   await onDisk('the ticked sets', [
     { type: 'warmup', w: 40, r: 10, ticked: 1 }, { type: 'working', w: 60, r: 8, ticked: 1 },
@@ -116,7 +116,7 @@ check('R01.2 a routine of 3 after a warm-up and 2 sets', async () => {
   await startApp();
   await press('Start Push');
   await inWorkout();
-  assert.deepEqual(await setRows(4), ['W | 40 x 10 | 40 | 10', '1 | 60 x 8 | 60 | 8', '2 | 60 x 8 | 60 | 8', '3 | – | 60 | 8']);
+  assert.deepEqual(await setRows(4), ['W | 40 × 10 | 40 | 10', '1 | 60 × 8 | 60 | 8', '2 | 60 × 8 | 60 | 8', '3 | – | 60 | 8']);
 });
 
 check('R01.3 "Add exercise" gives the sets of last time', async () => {
@@ -125,7 +125,7 @@ check('R01.3 "Add exercise" gives the sets of last time', async () => {
   await press('Add exercise');
   await pickExercise('Bench press');
   await inWorkout();
-  assert.deepEqual(await setRows(2), ['1 | 60 x 8 | 60 | 8', '2 | 62.5 x 6 | 62.5 | 6']);
+  assert.deepEqual(await setRows(2), ['1 | 60 × 8 | 60 | 8', '2 | 62.5 × 6 | 62.5 | 6']);
 });
 
 check('R01.4 a new warm-up does not move "last time"', async () => {
@@ -133,7 +133,7 @@ check('R01.4 a new warm-up does not move "last time"', async () => {
   await openWorkout();
   await setMenu('e1-s1', 'Warm-up');
   await shows('e1-s1-type', 'W');
-  assert.deepEqual(await setRows(3), ['W | – | 60 | 8', '1 | 60 x 8 | 60 | 8', '2 | 62.5 x 6 | 62.5 | 6']);
+  assert.deepEqual(await setRows(3), ['W | – | 60 | 8', '1 | 60 × 8 | 60 | 8', '2 | 62.5 × 6 | 62.5 | 6']);
 });
 
 // ---- R02 and R03 ----

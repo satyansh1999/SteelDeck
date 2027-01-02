@@ -15,6 +15,11 @@ esac
 KEY="$HOME/keys/steeldeck.jks"
 if [ "${STEELDECK_KEY:-}" != debug ] && [ ! -f "$KEY" ]; then echo "No key at $KEY, see the top of this file"; exit 1; fi
 cd "$ROOT/mobile"
+# First the code alone: a missing file shows after seconds here, and after minutes in Gradle.
+BUNDLE="$(mktemp -d)"
+trap 'rm -rf "$BUNDLE"' EXIT
+case "$(uname -s)" in MINGW*|MSYS*) BUNDLE_FILE="$(cygpath -m "$BUNDLE")/app.js" ;; *) BUNDLE_FILE="$BUNDLE/app.js" ;; esac
+npx expo export:embed --platform android --dev false --entry-file node_modules/expo-router/entry.js --bundle-output "$BUNDLE_FILE"
 npx expo prebuild --platform android --clean
 (cd android && ./gradlew app:assembleRelease ${INIT[@]+"${INIT[@]}"} --max-workers=6 ${STEELDECK_ARCHS:+-PreactNativeArchitectures=$STEELDECK_ARCHS})
 SIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner$EXT"

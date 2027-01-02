@@ -57,6 +57,7 @@ export default function RootLayout() {
         <Stack.Screen name="workout/add-exercise" options={{ title: 'Add exercise', presentation: 'modal' }} />
         <Stack.Screen name="workout/summary" options={{ title: 'Summary' }} />
         <Stack.Screen name="routine/edit" options={{ title: 'Routine' }} />
+        <Stack.Screen name="chart-test" options={{ title: 'Chart test' }} />
       </Stack>
     </ThemeProvider>
   );

@@ -164,15 +164,19 @@ export async function tapId(id) {
 export const textOf = (id) => (list) => {
   const box = byId(id)(list);
   if (!box) return undefined;
-  const inside = list.filter((n) => n !== box && n.text && n.x1 >= box.x1 && n.x2 <= box.x2 && n.y1 >= box.y1 && n.y2 <= box.y2);
+  const inside = list.filter((n) => n !== box && n.text && n.x1 >= box.x1 - 2 && n.x2 <= box.x2 + 2 && n.y1 >= box.y1 - 2 && n.y2 <= box.y2 + 2);
   return [box.text, ...inside.map((n) => n.text)].filter(Boolean).join(' ') || box.desc;
 };
 export async function shows(id, expected) {
   await hideKeyboard();
   await reveal(`testID "${id}"`, byId(id));
   let now;
+  const fits = (list) => { now = textOf(id)(list); return expected instanceof RegExp ? expected.test(now ?? '') : now === expected; };
   try {
-    await until('', (list) => { now = textOf(id)(list); return expected instanceof RegExp ? expected.test(now ?? '') : now === expected; }, 8000);
+    try { await until('', fits, 3000); } catch {
+      scroll(0.25); // at the lower edge only a part of it was in view
+      await until('', fits, 5000);
+    }
   } catch { assert.fail(`"${id}" shows "${now}", expected ${expected}`); }
 }
 export async function gone(id) {

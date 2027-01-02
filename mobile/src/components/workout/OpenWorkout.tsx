@@ -136,8 +136,7 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
       />
       {focused ? <KeepAwake /> : null}
       <WorkoutList
-        workoutId={id}
-        exercises={workout.exercises}
+        workout={workout}
         header={header}
         empty={<EmptyState title="Add your first exercise" text="Your sets will show up here." />}
         footer={footer}

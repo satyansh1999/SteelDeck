@@ -145,6 +145,8 @@ export function screenSize() {
   size ??= adb('shell', 'wm', 'size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
   return { width: size[0], height: size[1] };
 }
+/** After `wm size` has changed it. */
+export const forgetScreenSize = () => { size = undefined; };
 export const density = () => Number(adb('shell', 'wm', 'density').match(/(\d+)\s*$/)[1]);
 
 const swipe = (...args) => adb('shell', 'input', 'swipe', ...args.map((n) => String(Math.round(n))));
@@ -251,8 +253,13 @@ const inTabBar = (n) => n.y > screenSize().height * 0.85;
 export const tab = (name) => (list) => biggest(list.filter((n) => inTabBar(n)
   && [n.text, n.desc].some((t) => t === name || t.startsWith(`${name},`))));
 
+/** From Android 17 on a debug build asks for it at its first start, and the question covers the app. Older ones don't know it. */
+function allowMetro() {
+  try { execFileSync(join(sdk(), 'platform-tools', exe('adb')), ['shell', 'pm', 'grant', PKG, 'android.permission.ACCESS_LOCAL_NETWORK'], { stdio: 'ignore' }); } catch { /* an older Android */ }
+}
 export async function startApp() {
   forceStop();
+  allowMetro();
   launch();
   await until('the tab bar with "Exercises" shows after the start', tab('Exercises'), 120_000);
 }

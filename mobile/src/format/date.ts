@@ -24,3 +24,9 @@ export function formatDay(localDate: string): string {
 export function formatMonth(year: number, month: number): string {
   return `${MONTHS[month - 1]} ${year}`;
 }
+
+/** "2026-12-31" -> "31 Dec". A text that is no day comes back as it is. */
+export function shortDay(localDate: string): string {
+  const date = parseDay(localDate);
+  return date ? `${date.getDate()} ${MONTHS[date.getMonth()].slice(0, 3)}` : localDate;
+}

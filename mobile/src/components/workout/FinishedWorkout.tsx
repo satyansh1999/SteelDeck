@@ -146,8 +146,7 @@ export function FinishedWorkout({ workout: stored }: { workout: Workout }) {
       {editing ? (
         <TypedTextProvider value={typed}>
           <WorkoutList
-            workoutId={id}
-            exercises={exercises}
+            workout={workout}
             endedAt={endedAt}
             header={(
               <View style={styles.header}>

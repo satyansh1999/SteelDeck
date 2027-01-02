@@ -1,59 +1,28 @@
-import { StyleSheet, View } from 'react-native';
-import { e1rm } from '@/analytics/strength';
+import { StyleSheet, Text, View } from 'react-native';
+import { bestSet, setText } from '@/analytics/bestSet';
 import { AppText, Card } from '@/components/ui';
-import type { Tracking } from '@/data/muscles';
-import { formatDuration, formatWeight, type Unit } from '@/format/format';
-import type { WorkoutExercise, WorkoutSet } from '@/repo/workoutRepo';
-import { space } from '@/theme';
+import { isCounted } from '@/components/workout/records';
+import { spoken } from '@/components/workout/spoken';
+import type { Unit } from '@/format/format';
+import type { WorkoutExercise } from '@/repo/workoutRepo';
+import { space, useTheme } from '@/theme';
 
-/** Ticked sets without warm-ups: only these count in the summary. */
-export function countedSets(exercise: WorkoutExercise): WorkoutSet[] {
-  return exercise.sets.filter((s) => s.completedAt !== null && s.setType !== 'warmup');
-}
-
-/** What makes a set better, the most important number first. */
-function score(set: WorkoutSet, tracking: Tracking): number[] {
-  const weight = set.weightKg ?? 0;
-  const reps = set.reps ?? 0;
-  if (tracking === 'duration') return [set.durationS ?? 0];
-  if (tracking === 'bodyweight_reps') return [weight, reps];
-  // No estimate above 12 reps, so a longer set counts like one of 12.
-  return [e1rm(weight, Math.min(reps, 12)) ?? 0, weight, reps];
-}
-
-function bestSet(sets: WorkoutSet[], tracking: Tracking): WorkoutSet | null {
-  let best: WorkoutSet | null = null;
-  for (const set of sets) {
-    if (best === null) { best = set; continue; }
-    const mine = score(set, tracking);
-    const other = score(best, tracking);
-    const i = mine.findIndex((value, k) => value !== other[k]);
-    if (i >= 0 && mine[i] > other[i]) best = set;
-  }
-  return best;
-}
-
-export function describe(set: WorkoutSet, tracking: Tracking, unit: Unit): string {
-  if (tracking === 'duration') return formatDuration(set.durationS ?? 0);
-  const weight = set.weightKg ?? 0;
-  const reps = set.reps ?? 0;
-  if (weight === 0) return reps === 1 ? '1 rep' : `${reps} reps`;
-  const plus = tracking === 'bodyweight_reps' && weight > 0 ? '+' : '';
-  return `${plus}${formatWeight(weight, unit)} x ${reps}`;
-}
-
+/** The best set of each exercise. */
 export function WorkoutBestSets({ exercises, unit }: { exercises: WorkoutExercise[]; unit: Unit }) {
+  const theme = useTheme();
   return (
     <View style={styles.list}>
       <AppText variant="heading">Exercises</AppText>
-      {exercises.map((exercise) => {
-        const best = bestSet(countedSets(exercise), exercise.tracking);
+      {exercises.map(({ id, name, sets, tracking }, i) => {
+        const best = bestSet(sets.filter(isCounted), tracking);
+        const text = best ? ` · ${setText(best, tracking, unit)}` : '';
         return (
-          <Card key={exercise.id}>
-            <AppText>{exercise.name}</AppText>
-            <AppText variant="small" dim>
-              {best ? `Best set ${describe(best, exercise.tracking, unit)}` : 'Only warm-up sets'}
-            </AppText>
+          <Card key={id}>
+            <Text testID={`summary-e${i + 1}-best`} accessibilityLabel={spoken(name + text)} style={[styles.best, { color: theme.text }]}>
+              <Text style={styles.name}>{name}</Text>
+              {text}
+            </Text>
+            {best ? null : <AppText variant="small" dim>Only warm-up sets</AppText>}
           </Card>
         );
       })}
@@ -63,4 +32,6 @@ export function WorkoutBestSets({ exercises, unit }: { exercises: WorkoutExercis
 
 const styles = StyleSheet.create({
   list: { gap: space.s },
+  best: { fontSize: 16, fontVariant: ['tabular-nums'] },
+  name: { fontWeight: '600' },
 });

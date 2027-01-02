@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
+import { setText } from '@/analytics/bestSet';
 import { AppText, Card } from '@/components/ui';
 import { setLabels } from '@/components/workout/ExerciseCard';
-import { describe } from '@/components/workout/WorkoutBestSets';
 import type { Unit } from '@/format/format';
 import type { WorkoutExercise } from '@/repo/workoutRepo';
 import { space } from '@/theme';
@@ -21,7 +21,7 @@ export function FinishedExercise({ exercise, unit }: { exercise: WorkoutExercise
         return (
           <View key={set.id} style={styles.row}>
             <AppText dim style={styles.label}>{labels[i]}</AppText>
-            <AppText dim={open} style={styles.values}>{empty ? '–' : describe(set, tracking, unit)}</AppText>
+            <AppText dim={open} style={styles.values}>{empty ? '–' : setText(set, tracking, unit)}</AppText>
             {set.rpe === null ? null : <AppText variant="small" dim>{`@${set.rpe}`}</AppText>}
             {open ? <AppText variant="small" dim>Not ticked</AppText> : null}
           </View>

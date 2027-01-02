@@ -4,7 +4,9 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { volume } from '@/analytics/strength';
 import { useDbQuery, write } from '@/appDb';
 import { AppText, Button, Card, EmptyState, Screen } from '@/components/ui';
-import { countedSets, WorkoutBestSets } from '@/components/workout/WorkoutBestSets';
+import { RecordLine } from '@/components/workout/RecordLine';
+import { isCounted } from '@/components/workout/records';
+import { WorkoutBestSets } from '@/components/workout/WorkoutBestSets';
 import { WorkoutField, type WorkoutFieldHandle } from '@/components/workout/WorkoutField';
 import { saveRow } from '@/db/rows';
 import { formatDuration } from '@/format/format';
@@ -47,7 +49,7 @@ export default function SummaryScreen() {
       </Screen>
     );
   }
-  const sets = workout.exercises.flatMap(countedSets);
+  const sets = workout.exercises.flatMap((e) => e.sets.filter(isCounted));
   const volumeKg = volume(sets.map((s) => ({ weightKg: s.weightKg ?? 0, reps: s.reps ?? 0 })));
 
   const saveRoutine = () => {
@@ -69,6 +71,7 @@ export default function SummaryScreen() {
   return (
     <Screen scroll footer={<Button label="Done" onPress={done} />}>
       <AppText variant="title">{workout.name}</AppText>
+      <RecordLine workout={workout} unit={unit} />
       <Card>
         <View style={styles.totals}>
           <Total label="Duration" value={formatDuration((workout.endedAt - workout.startedAt) / 1000)} testID="summary-duration" />

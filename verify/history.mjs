@@ -181,8 +181,11 @@ export async function saveBackup(reply = 'Yes') {
   const files = inApp('ls', 'cache').split(/\s+/).filter((f) => f.endsWith('.json'));
   assert.deepEqual(files, [`steeldeck-backup-${today}.json`], 'the file in the cache of the app');
   const text = adbBytes('exec-out', 'run-as', PKG, 'cat', `cache/${files[0]}`).toString('utf8');
-  adb('shell', 'input', 'keyevent', '4');
-  await poll('the share sheet closes', () => inFront().startsWith(PKG));
+  // While the sheet still moves in, Android ignores Back: then again.
+  for (let i = 0; i < 4 && !inFront().startsWith(PKG); i++) {
+    adb('shell', 'input', 'keyevent', '4');
+    await poll('the share sheet closes', () => inFront().startsWith(PKG), 3000).catch((e) => { if (i === 3) throw e; });
+  }
   await until('the question after the share sheet', label(/Did you save the file\?/));
   if (reply) await press(reply);
   return { name: files[0], text };
