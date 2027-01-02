@@ -98,12 +98,12 @@ test('V.12 i: everybody asks theme.ts whether the app is light or dark', () => {
   assert.deepEqual(sources().filter((f) => f.name !== 'theme.ts' && /\buseColorScheme\b|\bAppearance\./.test(code(f.text))).map((f) => f.name), []);
 });
 
-test('V.12 j: four tabs, settings and workouts are pages, version 2.0.0', () => {
+test('V.12 j: four tabs, settings and workouts are pages, version 2.1.0', () => {
   const tabs = [...code(read(SRC, 'app', '(tabs)', '_layout.tsx')).matchAll(/<Tabs\.Screen\s[^>]*?\bname="(\w+)"/g)].map((m) => m[1]);
   if (tabs.length) assert.deepEqual(tabs, ['index', 'history', 'progress', 'exercises']);
   assert.deepEqual(readdirSync(join(SRC, 'app', '(tabs)')).sort(), ['_layout.tsx', 'exercises.tsx', 'history.tsx', 'index.tsx', 'progress.tsx']);
   for (const page of ['settings.tsx', 'workouts.tsx']) assert.ok(existsSync(join(SRC, 'app', page)), `app/${page}`);
-  assert.deepEqual([JSON.parse(read(APP, 'package.json')).version, JSON.parse(read(APP, 'app.json')).expo.version], ['2.0.0', '2.0.0']);
+  assert.deepEqual([JSON.parse(read(APP, 'package.json')).version, JSON.parse(read(APP, 'app.json')).expo.version], ['2.1.0', '2.1.0']);
   assert.match(read(ROOT, 'CHANGELOG.md'), /^## 2\.0\.0\b.* - 2027-\d\d-\d\d$/m);
 });
 

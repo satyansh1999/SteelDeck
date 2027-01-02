@@ -8,7 +8,7 @@ import { installFastDump, openLink, pickExercise, poll, removeFastDump, screenKe
 
 before(() => {
   try { adb('uninstall', PKG); } catch { /* not installed */ }
-  adb('install', join(ROOT, 'dist', 'steeldeck-2.0.0.apk'));
+  adb('install', join(ROOT, 'dist', 'steeldeck-2.1.0.apk'));
   // The notification permission is not granted: a question at the first tick would stop check 21.1.
   installFastDump();
 });

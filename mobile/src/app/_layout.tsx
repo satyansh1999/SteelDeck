@@ -53,7 +53,17 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.fill}>
       <ThemeProvider value={navigationTheme}>
         <StatusBar style={dark ? 'light' : 'dark'} />
-        <Stack screenOptions={{ headerShadowVisible: false, headerTitleAlign: 'left', headerTitleStyle: styles.header }}>
+        <Stack
+          screenOptions={{
+            headerShadowVisible: false,
+            headerTitleAlign: 'left',
+            headerTitleStyle: styles.header,
+            // iOS 26 makes the top bar see-through unless told not to, and the screen then slides under it.
+            headerTransparent: false,
+            // iOS: only the arrow. Without it the button shows the name of the screen below, "(tabs)".
+            headerBackButtonDisplayMode: 'minimal',
+          }}
+        >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="exercise/[id]" options={{ title: 'Exercise' }} />
           <Stack.Screen name="exercise/edit" options={editOptions} />
