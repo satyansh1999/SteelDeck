@@ -67,6 +67,11 @@ export function labelIndexes(count: number, most = 6): number[] {
   return result;
 }
 
+/** Room for the numbers beside a chart. A digit of the font of the iPhone is up to 0.65 of its size wide. */
+export function axisTextWidth(ticks: readonly string[], fontSize: number): number {
+  return Math.ceil(Math.max(...ticks.map((text) => text.length)) * fontSize * 0.7);
+}
+
 /** How many labels of this width fit next to each other, at most 6. */
 export function labelsThatFit(width: number, labelWidth: number): number {
   return Math.min(6, Math.max(1, Math.floor(width / labelWidth)));

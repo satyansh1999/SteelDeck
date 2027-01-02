@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View, type HostInstance } from 'react-native';
+import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated';
 import { useDbQuery, write } from '@/appDb';
 import { ActionSheet, AppText, Button, Card } from '@/components/ui';
 import { ExerciseNote } from '@/components/workout/ExerciseNote';
@@ -10,11 +11,16 @@ import { isCounted, recordSetIds } from '@/components/workout/records';
 import { SetRow, type SetRowHandle } from '@/components/workout/SetRow';
 import { TargetStrip, type RepRange } from '@/components/workout/TargetStrip';
 import { useEarlier } from '@/components/workout/useEarlier';
+import { useSetFocus } from '@/components/workout/useSetFocus';
 import { deleteRow } from '@/db/rows';
 import { useUnit } from '@/hooks/useUnit';
+import { APPEAR_MS, GLIDE_LAYOUT } from '@/motion';
 import { previousSets } from '@/repo/statsRepo';
-import { addSet, moveExercise, pairWithLastTime, updateSet, type WorkoutExercise, type WorkoutSet } from '@/repo/workoutRepo';
+import {
+  addSet, moveExercise, pairWithLastTime, setLabels, updateSet, type WorkoutExercise, type WorkoutSet,
+} from '@/repo/workoutRepo';
 import { space, useTheme } from '@/theme';
+import { removeSetWithUndo } from '@/undo';
 
 type Props = {
   exercise: WorkoutExercise;
@@ -33,16 +39,8 @@ type Props = {
 
 const rangeText = ({ min, max }: RepRange) => (min === max ? `${max} ${max === 1 ? 'rep' : 'reps'}` : `${min}-${max} reps`);
 
-/** Only working sets are numbered. */
-export function setLabels(sets: WorkoutSet[]): string[] {
-  let n = 0;
-  return sets.map((set) => {
-    if (set.setType === 'warmup') return 'W';
-    if (set.setType === 'drop') return 'D';
-    n += 1;
-    return String(n);
-  });
-}
+/** A new row can be used from its first frame. No `exiting`: what is gone is gone, and the gap closes. */
+const APPEAR = FadeIn.duration(APPEAR_MS);
 
 export function ExerciseCard({ exercise, workoutId, startedAt, index, endedAt, range, stepKg, visit }: Props) {
   const theme = useTheme();
@@ -57,6 +55,8 @@ export function ExerciseCard({ exercise, workoutId, startedAt, index, endedAt, r
   const earlier = useEarlier({ exerciseId, tracking, workoutId, startedAt, open, visit });
   const labels = setLabels(sets);
   const previous = pairWithLastTime(sets, lastTime);
+  const addButton = useRef<HostInstance>(null);
+  const focusAfter = useSetFocus(sets.map((set) => set.id), rows.current, () => addButton.current);
   const showRpe = sets.some((set) => set.rpe !== null);
 
   // Every write makes new objects for all sets. The records only change with these numbers.
@@ -81,6 +81,11 @@ export function ExerciseCard({ exercise, workoutId, startedAt, index, endedAt, r
     if (last) rows.current.get(last.id)?.saveInto(env);
     addSet(env, id);
   });
+  const removeRow = (place: number) => {
+    // What is typed here and in the other sets is saved first.
+    const removed = removeSetWithUndo(sets[place].id, open, (env) => rows.current.forEach((row) => row.saveInto(env)));
+    if (removed) focusAfter(place);
+  };
   const move = (direction: -1 | 1) => write((env) => moveExercise(env, id, direction));
   const remove = () => write((env) => deleteRow(env, 'workout_exercises', id));
   const askRemove = () => {
@@ -96,7 +101,7 @@ export function ExerciseCard({ exercise, workoutId, startedAt, index, endedAt, r
   };
 
   return (
-    <Card>
+    <Card layout={GLIDE_LAYOUT}>
       <View style={styles.header}>
         <View style={styles.name}>
           <AppText variant="heading">{name}</AppText>
@@ -136,28 +141,35 @@ export function ExerciseCard({ exercise, workoutId, startedAt, index, endedAt, r
         />
       ) : null}
       {sets.length > 0 ? <SetColumns tracking={tracking} unit={unit} showRpe={showRpe} /> : null}
-      {sets.map((set, i) => (
-        <SetRow
-          key={set.id}
-          ref={(row) => {
-            if (row) rows.current.set(set.id, row);
-            else rows.current.delete(set.id);
-          }}
-          set={set}
-          label={labels[i]}
-          tracking={tracking}
-          previous={previous[i]}
-          unit={unit}
-          completedAt={endedAt}
-          showRpe={showRpe}
-          record={records.has(set.id)}
-          wouldBeRecord={open ? wouldBeRecord : undefined}
-          testID={`e${index}-s${i + 1}`}
-        />
-      ))}
-      <View style={styles.add}>
-        <Button label="Add set" kind="plain" onPress={add} testID={`e${index}-add-set`} />
-      </View>
+      {/* Nothing fades in when the card itself appears. */}
+      <LayoutAnimationConfig skipEntering>
+        {sets.map((set, i) => (
+          <Animated.View key={set.id} entering={APPEAR} layout={GLIDE_LAYOUT}>
+            <SetRow
+              ref={(row) => {
+                if (row) rows.current.set(set.id, row);
+                else rows.current.delete(set.id);
+              }}
+              set={set}
+              label={labels[i]}
+              tracking={tracking}
+              previous={previous[i]}
+              unit={unit}
+              onRemove={() => removeRow(i)}
+              completedAt={endedAt}
+              showRpe={showRpe}
+              record={records.has(set.id)}
+              wouldBeRecord={open ? wouldBeRecord : undefined}
+              testID={`e${index}-s${i + 1}`}
+            />
+          </Animated.View>
+        ))}
+      </LayoutAnimationConfig>
+      <Animated.View layout={GLIDE_LAYOUT}>
+        <View style={styles.add}>
+          <Button ref={addButton} label="Add set" kind="plain" onPress={add} testID={`e${index}-add-set`} />
+        </View>
+      </Animated.View>
       <ActionSheet
         visible={menuOpen}
         title={name}

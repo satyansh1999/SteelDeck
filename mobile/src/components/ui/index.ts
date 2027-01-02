@@ -4,6 +4,7 @@ export { Button } from '@/components/ui/Button';
 export { Card } from '@/components/ui/Card';
 export { Chip } from '@/components/ui/Chip';
 export { ChoiceSheet, type ChoiceOption } from '@/components/ui/ChoiceSheet';
+export { DragHandle, DragList, useLifted, type DragItem, type DragListRef } from '@/components/ui/DragList';
 export { EmptyState } from '@/components/ui/EmptyState';
 export { Fab, FAB_SPACE, useFabScroll, type FabScroll } from '@/components/ui/Fab';
 export { Field } from '@/components/ui/Field';

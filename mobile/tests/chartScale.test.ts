@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  barAxis, barSlots, labelIndexes, labelLeft, labelsThatFit, lineAxis, nearestIndex, percentages, pointSlots,
+  barAxis, barSlots, labelIndexes, axisTextWidth, labelLeft, labelsThatFit, lineAxis, nearestIndex, percentages, pointSlots,
 } from '../src/components/charts/scale.ts';
 
 test('lineAxis starts below the smallest value and covers the largest', () => {
@@ -87,4 +87,9 @@ test('percentages add up to 100', () => {
   assert.deepEqual(percentages([1, 1, 1]), [34, 33, 33]);
   assert.deepEqual(percentages([0, 0, 0]), [0, 0, 0]);
   assert.deepEqual(percentages([0, 7, 0]), [0, 100, 0]);
+});
+
+test('axisTextWidth: room for wide digits, also for two of them', () => {
+  for (const text of ['0', '40', '120', '1,200']) assert.ok(axisTextWidth(['0', text], 12) >= text.length * 12 * 0.65, text);
+  assert.ok(axisTextWidth(['40'], 12 * 1.3) > axisTextWidth(['40'], 12));
 });

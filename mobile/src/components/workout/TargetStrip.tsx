@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { DoneSet } from '@/analytics/strength';
 import { targetText } from '@/analytics/target';
@@ -21,15 +22,37 @@ type Props = {
   testID: string;
 };
 
-/** What to try today. Gone with the first ticked working set. */
+/**
+ * What to try today. With the first ticked working set it is over, but its room stays as long as the card
+ * is on the screen: else all sets would jump up, and a quick second tick would hit the wrong one.
+ */
 export function TargetStrip({ sets, workoutId, last, range, stepKg, unit, onUse, testID }: Props) {
   const theme = useTheme();
+  /** Height of the strip. 0: it was not there since the card appeared. */
+  const [room, setRoom] = useState(0);
   const working = sets.filter((s) => s.setType === 'working');
-  if (working.length === 0 || working.some((s) => s.completedAt !== null)) return null;
+  const past = working.some((s) => s.completedAt !== null);
+  if (working.length === 0 || (past && room === 0)) return null;
   const target = targetText(last, workoutId, range.min, range.max, stepKg, unit);
   if (!target || target.lastTopKg <= 0) return null;
 
   const { weightKg, reps, lastTopKg, title, detail } = target;
+  const amount = spoken(`${formatWeight(weightKg, unit)} × ${reps}`);
+  if (past) {
+    return (
+      <View
+        testID={`${testID}-past`}
+        accessible
+        accessibilityLabel={`Target was ${amount}`}
+        style={[styles.box, { minHeight: room }]}
+      >
+        <View style={styles.lines}>
+          <Text style={[styles.title, { color: theme.textDim }]}>{title}</Text>
+          <Text style={[styles.detail, { color: theme.textDim }]}>{detail}</Text>
+        </View>
+      </View>
+    );
+  }
   // A lighter set of last time stays lighter, unless the line itself says "in every set".
   const everySet = title.endsWith('in every set');
   const toFill = working.filter((_, i) => everySet || (last[i] ?? last[last.length - 1]).weightKg === lastTopKg);
@@ -37,7 +60,7 @@ export function TargetStrip({ sets, workoutId, last, range, stepKg, unit, onUse,
   const filled = toFill.every((s) => s.reps === reps && s.weightKg !== null && fromKg(s.weightKg, unit) === fromKg(weightKg, unit));
 
   return (
-    <View testID={testID} style={[styles.box, { backgroundColor: theme.accentSoft }]}>
+    <View testID={testID} onLayout={(event) => setRoom(event.nativeEvent.layout.height)} style={[styles.box, { backgroundColor: theme.accentSoft }]}>
       <View accessible accessibilityLabel={`${spoken(title)}. ${detail}.`} style={styles.lines}>
         <Text testID={`${testID}-title`} style={[styles.title, { color: theme.text }]}>{title}</Text>
         <Text testID={`${testID}-detail`} style={[styles.detail, { color: theme.textDim }]}>{detail}</Text>
@@ -47,7 +70,7 @@ export function TargetStrip({ sets, workoutId, last, range, stepKg, unit, onUse,
           <Button
             kind="plain"
             label="Use"
-            accessibilityLabel={`Use ${spoken(`${formatWeight(weightKg, unit)} × ${reps}`)}`}
+            accessibilityLabel={`Use ${amount}`}
             onPress={() => onUse(toFill.map((s) => s.id), { weightKg, reps })}
             testID={`${testID}-use`}
           />

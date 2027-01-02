@@ -1,22 +1,21 @@
-import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { router, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { PROGRESS_TIMES, readTime, type ProgressTime } from '@/analytics/progressTime';
+import type { ProgressLayout } from '@/analytics/sections/layout';
 import type { Analysis } from '@/analytics/sections/types';
 import { NO_FILTER, type WorkoutFilter } from '@/analytics/workoutFilter';
 import { write } from '@/appDb';
+import { useProgressLayout } from '@/components/customise/progressLayout';
 import { TimeChips } from '@/components/filter/TimeChips';
 import { WorkoutFilters } from '@/components/filter/WorkoutFilters';
-import { ChangesCard, MusclesCard } from '@/components/progress/MuscleCards';
-import { MuscleTimeCard } from '@/components/progress/MuscleTimeCard';
-import { VolumeCard, WorkoutsCard } from '@/components/progress/OverTimeCards';
-import { RecordsCard } from '@/components/progress/RecordsCard';
+import { SectionCard } from '@/components/progress/SectionCard';
 import { filterText } from '@/components/progress/shared';
-import { StrengthCard } from '@/components/progress/StrengthCard';
-import { AppText, EmptyState, Screen } from '@/components/ui';
+import { AppText, Button, EmptyState, HeaderButton, Screen, SettingsGear } from '@/components/ui';
 import type { Db } from '@/db/db';
 import { getSetting, setSetting } from '@/db/rows';
 import { useFocusedQuery } from '@/hooks/useFocusedQuery';
+import { useOpen } from '@/hooks/useOpen';
 import { useToday } from '@/hooks/useToday';
 import { readAnalysis } from '@/repo/analysisRepo';
 import { filterOptions } from '@/repo/filterRepo';
@@ -35,11 +34,45 @@ function readTab(db: Db, filter: WorkoutFilter, today: string) {
   return { time, analysis: readAnalysis(db, input), filterText: filterText(filter, filterOptions(db)) };
 }
 
+const CUSTOMISE = 'Customise Progress';
+
+/** Opens the page to choose the sections from. Always the same function: useOpen gives a new one for each drawing. */
+function useCustomise(): () => void {
+  const open = useOpen();
+  const latest = useRef(open);
+  useLayoutEffect(() => { latest.current = open; });
+  return useCallback(() => latest.current('/customise-progress'), []);
+}
+
 export default function ProgressScreen() {
   const today = useToday();
+  const navigation = useNavigation();
+  const customise = useCustomise();
   const [filter, setFilter] = useState(NO_FILTER);
   const data = useFocusedQuery((db) => readTab(db, filter, today), [filter, today]);
+  // Does not wait for the focus as the data does: on the way back the cards already have their new order.
+  const layout = useProgressLayout();
   const setTime = useCallback((time: ProgressTime) => remember('time', time), []);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <View style={styles.buttons}>
+          <HeaderButton icon="options-outline" label={CUSTOMISE} onPress={customise} testID="progress-customise" />
+          <SettingsGear />
+        </View>
+      ),
+    });
+  }, [navigation, customise]);
+
+  // Another order: what was in view is somewhere else now, so it starts at the top.
+  const scroller = useRef<ScrollViewInstance>(null);
+  const drawn = useRef(layout);
+  useLayoutEffect(() => {
+    if (drawn.current !== layout) scroller.current?.scrollTo({ y: 0, animated: false });
+    drawn.current = layout;
+  }, [layout]);
+
   // Writes of other screens draw this one again, but not what is in it.
   return useMemo(() => {
     const { analysis, time } = data;
@@ -56,38 +89,76 @@ export default function ProgressScreen() {
         </Screen>
       );
     }
+    if (layout.length === 0) {
+      return (
+        <Screen scroll>
+          <EmptyState
+            testID="progress-all-hidden"
+            icon="options-outline"
+            title="No sections shown"
+            text="Choose what you want to see here."
+            action={{ label: CUSTOMISE, onPress: customise }}
+          />
+        </Screen>
+      );
+    }
     return (
-      <Screen scroll>
+      <Screen scroll scrollRef={scroller}>
         <View>
           <TimeChips options={TIMES} value={time} onChange={setTime} testID="progress-time" />
           <WorkoutFilters filter={filter} onChange={setFilter} />
         </View>
         {analysis.state === 'ready'
-          ? <Cards analysis={analysis} time={time} filterText={data.filterText} />
+          ? <Cards analysis={analysis} layout={layout} time={time} filterText={data.filterText} onCustomise={customise} />
           : <NothingFound onClear={() => setFilter(NO_FILTER)} />}
       </Screen>
     );
-  }, [data, filter, setTime]);
+  }, [data, filter, layout, setTime, customise]);
 }
 
-type CardsProps = { analysis: Extract<Analysis, { state: 'ready' }>; time: ProgressTime; filterText: string };
+/** Cards that fill the screen. The others are drawn a frame later, so that the tab opens quickly. */
+const AT_ONCE = 3;
+/** Cards whose bars rise when the tab is drawn for the first time after the start of the app. */
+const RISING = 2;
+let neverDrawn = true;
 
-function Cards({ analysis: { sections, kind, timeText }, time, filterText: text }: CardsProps) {
+type CardsProps = {
+  analysis: Extract<Analysis, { state: 'ready' }>;
+  layout: ProgressLayout;
+  time: ProgressTime;
+  filterText: string;
+  onCustomise: () => void;
+};
+
+function Cards({ analysis, layout, time, filterText: text, onCustomise }: CardsProps) {
   const onExercise = useCallback((id: string) => remember('exercise', id), []);
   const onMuscle = useCallback((muscle: string) => remember('muscle', muscle), []);
-  const common = { filterText: text, timeText };
+  const [all, setAll] = useState(false);
+  // Only with the layout of that first drawing: a card that is shown later does not rise.
+  const [risesWith] = useState(neverDrawn ? layout : null);
+  useEffect(() => {
+    neverDrawn = false;
+    const frame = requestAnimationFrame(() => setAll(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const { timeText } = analysis;
   // "All" can be less than all. The chip can't say that.
   const cut = time === 'all' && timeText !== TIMES.find((t) => t.key === time)?.label;
   return (
     <View style={styles.cards}>
       {cut ? <AppText variant="small" dim>{timeText}</AppText> : null}
-      <WorkoutsCard section={sections.workouts} kind={kind} {...common} />
-      <VolumeCard section={sections.volume} kind={kind} {...common} />
-      <StrengthCard section={sections.strength} kind={kind} onExercise={onExercise} {...common} />
-      <RecordsCard section={sections.records} {...common} />
-      <MusclesCard section={sections.muscles} {...common} />
-      <MuscleTimeCard section={sections.muscle_time} kind={kind} onMuscle={onMuscle} {...common} />
-      <ChangesCard section={sections.changes} filterText={text} />
+      {(all ? layout : layout.slice(0, AT_ONCE)).map((id, i) => (
+        <SectionCard
+          key={id}
+          id={id}
+          analysis={analysis}
+          filterText={text}
+          onExercise={onExercise}
+          onMuscle={onMuscle}
+          rise={risesWith === layout && i < RISING}
+        />
+      ))}
+      {all ? <Button kind="plain" label={CUSTOMISE} onPress={onCustomise} testID="progress-customise-end" /> : null}
     </View>
   );
 }
@@ -106,5 +177,6 @@ function NothingFound({ onClear }: { onClear: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  buttons: { flexDirection: 'row' },
   cards: { gap: space.m },
 });

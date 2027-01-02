@@ -9,10 +9,10 @@ running: `node --test verify/step05.device.mjs`.
 |---|---|---|---|
 | 5.1 | Interface | `src/appDb.ts` exports `env`, `initDatabase`, `dataChanged`, `onWrite`, `write`, `useDbQuery` | automatic |
 | 5.2 | Check | the type check passes, 56 tests with only the known failure | automatic |
-| 5.3 | First start | a fresh install shows 56 exercises | automatic (device) |
+| 5.3 | First start | a fresh install shows all starter exercises (56 until 2.1, 181 since 2.2) | automatic (device) |
 | 5.4 | Write | each tap on the button adds 1, and the screen updates by itself | automatic (device) |
 | 5.5 | Kept | after closing the app completely the number is the same | automatic (device) |
-| 5.6 | On disk | 56 starter exercises (`dirty = 0`), the added ones `dirty = 1`, one `device_id`, schema version 1 | automatic (device) |
+| 5.6 | On disk | All starter exercises (`dirty = 0`), the added ones `dirty = 1`, one `device_id`, schema version 1 | automatic (device) |
 | 5.7 | Same phone id | `device_id` does not change between starts | automatic (device) |
 | 5.8 | Broken database | a database from a newer app shows "Your workouts could not be opened. Do not delete the app." and the error, and is not changed | automatic (device) |
 | 5.9 | Errors | no crash or JavaScript error in logcat during 5.3 to 5.5 | automatic (device) |

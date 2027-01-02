@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
-import { labelIndexes, labelLeft, labelsThatFit, nearestIndex, type Axis, type Slots } from '@/components/charts/scale';
+import { axisTextWidth, labelIndexes, labelLeft, labelsThatFit, nearestIndex, type Axis, type Slots } from '@/components/charts/scale';
 import { space, useTheme } from '@/theme';
 
 /** Room above the top grid line, for half of its label. */
@@ -61,7 +61,7 @@ export function ChartFrame({ title, items, format, axis, slotsFor, onPress, info
   const selected = chosen?.data === data ? chosen.index : null;
   const index = selected ?? newest;
   const ticks = axis.ticks.map(format);
-  const axisWidth = Math.ceil(Math.max(...ticks.map((t) => t.length)) * LABEL_SIZE * 0.6 * fontScale) + space.s;
+  const axisWidth = axisTextWidth(ticks, LABEL_SIZE * fontScale) + space.s;
   const width = Math.max(0, outerWidth - axisWidth);
   const slots = slotsFor(width);
   const labelWidth = LABEL_WIDTH * fontScale;

@@ -1,4 +1,4 @@
-// The three sections with one bar for each week or month.
+// The sections with one bar for each week or month that count something.
 import { MUSCLES, type Muscle } from '../../data/muscles.ts';
 import { fromKg } from '../../format/format.ts';
 import { weekStreak } from '../consistency.ts';
@@ -6,10 +6,12 @@ import type { Bucket } from '../progressTime.ts';
 import type { WorkoutFilter } from '../workoutFilter.ts';
 import { muscleName } from '../filterTexts.ts';
 import { rangeOfSets, seeFilter, type AnalysisWorkout, type Context } from './data.ts';
-import { countNumber, plural, pointOf, round1, setsNumber, textOf, volumeNumber } from './texts.ts';
-import type { BigNumber, EmptySection, MuscleTimeSection, SectionPoint, VolumeSection, WorkoutsSection } from './types.ts';
+import { countNumber, manyNumber, plural, pointOf, round1, setsNumber, textOf, volumeNumber } from './texts.ts';
+import type { Tally } from './tally.ts';
+import type { BigNumber, EmptySection, MuscleTimeSection, SectionPoint, SetsSection, VolumeSection, WorkoutsSection } from './types.ts';
 
 export const NO_WORKOUTS: EmptySection = { state: 'empty', text: 'No workouts in this time' };
+export const NO_SETS: EmptySection = { state: 'empty', text: 'No sets in this time' };
 
 /** Of the full weeks or months, empty ones count as 0. null if there are fewer than 2. */
 export function averageOf(buckets: Bucket[], values: number[]): number | null {
@@ -61,6 +63,18 @@ export function volumeSection(ctx: Context): VolumeSection | EmptySection {
     state: 'ready', total: fromKg(total, ctx.unit), average: average === null ? null : fromKg(average, ctx.unit),
     points: pointsOf(ctx, kilos, number).map((p, i) => ({ ...p, value: fromKg(kilos[i], ctx.unit) })),
     number: number(total), detail: average === null ? null : `${textOf(number(average))} a ${ctx.kind} on average`, see: seeFilter(ctx, ctx),
+  };
+}
+
+/** All counted sets, each once: of a muscle that is not the main one it is half a set, as in all sections. */
+export function setsSection(ctx: Context, { byBucket }: Tally): SetsSection | EmptySection {
+  const total = sum(byBucket);
+  if (total === 0) return NO_SETS;
+  const average = averageOf(ctx.buckets, byBucket);
+  const number = (n: number) => manyNumber(n, 'set');
+  return {
+    state: 'ready', total, average, points: pointsOf(ctx, byBucket, number), number: number(total),
+    detail: average === null ? null : `${number(average).value} a ${ctx.kind} on average`, see: seeFilter(ctx, ctx),
   };
 }
 

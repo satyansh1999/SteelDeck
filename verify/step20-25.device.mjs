@@ -190,7 +190,7 @@ check('21.1 an old workout is only for reading', async () => {
   const clocks = (list) => list.flatMap((n) => `${n.text} ${n.desc}`.match(/\d+:\d\d(:\d\d)?/g) ?? []).join();
   const first = await view();
   assert.deepEqual(first.filter((n) => n.input).map((n) => n.id || n.desc), [], 'there must be no fields');
-  for (const name of ['Finish', 'Add exercise', 'Discard workout']) assert.equal(button(name)(first), undefined, `there must be no "${name}"`);
+  for (const name of ['Finish', 'Add exercise', 'Finish workout', 'Discard workout']) assert.equal(button(name)(first), undefined, `there must be no "${name}"`);
   const start = phoneNow();
   await poll('two seconds pass', () => phoneNow() >= start + 2000);
   assert.equal(clocks(await view()), clocks(first), 'there must be no running time');

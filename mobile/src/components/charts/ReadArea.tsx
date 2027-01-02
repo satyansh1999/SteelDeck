@@ -6,7 +6,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import Svg, { Line } from 'react-native-svg';
 import { PLOT_HEIGHT, TOP } from '@/components/charts/ChartFrame';
 import { nearestReadable, readable, stepReadable } from '@/components/charts/marks';
-import { labelIndexes, labelLeft, labelsThatFit, type Axis, type Slots } from '@/components/charts/scale';
+import { axisTextWidth, labelIndexes, labelLeft, labelsThatFit, type Axis, type Slots } from '@/components/charts/scale';
 import type { Reading } from '@/components/charts/useReading';
 import { CHANGE_MS } from '@/motion';
 import { space, useTheme } from '@/theme';
@@ -24,6 +24,8 @@ type Props = {
   format: (v: number) => string;
   slotsFor: (width: number) => Slots;
   reading: Reading;
+  /** The marks move to other values by themselves. Else a new picture fades in. */
+  glides?: boolean;
   testID: string;
   /** The marks, as parts of an Svg. */
   children: (plot: PlotArea) => ReactNode;
@@ -42,7 +44,7 @@ const BELOW = 8;
 const ACTIONS = [{ name: 'increment' }, { name: 'decrement' }, { name: 'activate', label: 'Choose' }];
 
 /** What all charts over time share: grid, texts of the axes, the finger and the screen reader. */
-export function ReadArea({ title, points, axis, format, slotsFor, reading, testID, children }: Props) {
+export function ReadArea({ title, points, axis, format, slotsFor, reading, glides = false, testID, children }: Props) {
   const theme = useTheme();
   const fontScale = Math.min(useWindowDimensions().fontScale, MOST_SCALE);
   const [outerWidth, setOuterWidth] = useState(0);
@@ -50,7 +52,7 @@ export function ReadArea({ title, points, axis, format, slotsFor, reading, testI
   const [heard, setHeard] = useState<string | null>(null);
 
   const ticks = axis.ticks.map(format);
-  const axisWidth = Math.ceil(Math.max(...ticks.map((t) => t.length)) * LABEL_SIZE * 0.6 * fontScale) + space.s;
+  const axisWidth = axisTextWidth(ticks, LABEL_SIZE * fontScale) + space.s;
   const width = Math.max(0, outerWidth - axisWidth);
   const slots = slotsFor(width);
   const labelWidth = LABEL_WIDTH * fontScale;
@@ -110,8 +112,8 @@ export function ReadArea({ title, points, axis, format, slotsFor, reading, testI
     else setHeard(points[stepReadable(heardAt, actionName === 'increment' ? 1 : -1, values)].key);
   };
   const spoken = heardAt === undefined ? '' : `${points[heardAt].spoken}${heardAt === chosen ? ', chosen' : ''}`;
-  // Other numbers are another picture, which fades in.
-  const picture = points.map((p) => `${p.key}:${p.value}`).join(' ');
+  // Other weeks or months are another picture, which fades in.
+  const picture = points.map((p) => (glides ? p.key : `${p.key}:${p.value}`)).join(' ');
 
   return (
     <GestureDetector gesture={pan}>

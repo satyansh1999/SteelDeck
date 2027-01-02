@@ -16,7 +16,7 @@ import { useUnit } from '@/hooks/useUnit';
 import { repeatWorkout, routineFromWorkout } from '@/repo/routineRepo';
 import type { Workout } from '@/repo/workoutRepo';
 import { space, useTheme } from '@/theme';
-import { deleteWithUndo } from '@/undo';
+import { closeSetUndo, deleteWithUndo } from '@/undo';
 
 const hasMessage = (e: unknown, message: string) => e instanceof Error && e.message === message;
 
@@ -65,6 +65,11 @@ export function FinishedWorkout({ workout: stored }: { workout: Workout }) {
     }
     // Instead of this screen, so that Back goes to where the old workout was opened.
     router.replace({ pathname: '/workout/[id]', params: { id: newId } });
+  };
+  const changeDate = () => {
+    // A tick that came back later would still have the old date, and the bar would cover "Save date".
+    closeSetUndo();
+    setDating(true);
   };
   const saveRoutine = () => {
     try {
@@ -181,7 +186,7 @@ export function FinishedWorkout({ workout: stored }: { workout: Workout }) {
         actions={[
           { label: 'Repeat', onPress: repeat },
           { label: 'Save as routine', onPress: saveRoutine },
-          { label: 'Change date', onPress: () => setDating(true) },
+          { label: 'Change date', onPress: changeDate },
           { label: 'Delete workout', onPress: askRemove, danger: true },
         ]}
       />

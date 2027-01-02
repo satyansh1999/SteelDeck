@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Pressable, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import type { ReactNode, Ref } from 'react';
+import { Pressable, type GestureResponderEvent, type HostInstance, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CHANGE_MS, GLIDE, PRESS_MS, SPRING } from '@/motion';
 
@@ -7,6 +7,8 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Props = Omit<PressableProps, 'style' | 'children'> & {
   children: ReactNode;
+  /** For the focus of a screen reader. */
+  ref?: Ref<HostInstance>;
   style?: StyleProp<ViewStyle>;
   /** The size under the finger. Large areas need a smaller change. */
   scale?: number;

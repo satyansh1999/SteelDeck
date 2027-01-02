@@ -75,7 +75,8 @@ test('S.7 "Use" is one write, and S.8 a record vibrates once', () => {
   assert.doesNotMatch(textOf('components/workout/TargetStrip.tsx'), /\bwrite\(/, 'only the card writes');
   const fill = textOf('components/workout/ExerciseCard.tsx').match(/const fillTarget = [\s\S]*?\n  \};/)?.[0] ?? assert.fail('fillTarget');
   assert.equal(fill.match(/\bwrite\(/g)?.length, 1);
-  const users = using(/NotificationFeedbackType\.Success/);
+  // The automatic backup of 2.2 has its own, which is not for a record.
+  const users = using(/NotificationFeedbackType\.Success/).filter((f) => !f.startsWith('components/autoBackup/'));
   assert.ok(users.length > 0, 'the vibration of a record');
   for (const f of users) assert.match(textOf(f), /impactAsync|ImpactFeedbackStyle/, `${f}: one or the other`);
 });

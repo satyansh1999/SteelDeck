@@ -2,20 +2,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clearLog, fatalErrors, forceStop, launch, screenshot, tap, waitFor } from './device.mjs';
+import { SEED_EXERCISES } from '../mobile/src/data/seedExercises.ts';
 
 const count = (n) => waitFor(new RegExp(`^Exercises: ${n}$`));
 
 export function countFlow(shots) {
-  test('5.3 a fresh install shows 56 exercises', async () => {
+  test('5.3 a fresh install shows all starter exercises', async () => {
     forceStop();
     clearLog();
     launch();
-    await count(56);
+    await count(SEED_EXERCISES.length);
     screenshot('step-05', `${shots}-first-start`);
   });
 
   test('5.4 every tap adds one', async () => {
-    for (let n = 57; n <= 59; n++) {
+    for (let n = SEED_EXERCISES.length + 1; n <= SEED_EXERCISES.length + 3; n++) {
       tap(await waitFor(/^add test exercise$/i));
       await count(n);
     }
@@ -25,7 +26,7 @@ export function countFlow(shots) {
   test('5.5 the number is kept after closing the app', async () => {
     forceStop();
     launch();
-    await count(59);
+    await count(SEED_EXERCISES.length + 3);
     assert.deepEqual(fatalErrors(), []);
   });
 }

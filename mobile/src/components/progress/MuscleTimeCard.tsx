@@ -10,7 +10,7 @@ import { AppText, ChoiceSheet, Tap } from '@/components/ui';
 import type { Muscle } from '@/data/muscles';
 import { space, useTheme } from '@/theme';
 
-type Props = CardProps<MuscleTimeSection> & { kind: Kind; onMuscle: (muscle: Muscle) => void };
+type Props = CardProps<MuscleTimeSection> & { kind: Kind; rise?: boolean; onMuscle: (muscle: Muscle) => void };
 
 /** One muscle over time, with a button to take another one. */
 export const MuscleTimeCard = memo(function MuscleTimeCard({ onMuscle, ...props }: Props) {

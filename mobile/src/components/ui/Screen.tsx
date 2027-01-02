@@ -1,5 +1,5 @@
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
-import { useContext, type ReactNode } from 'react';
+import { useContext, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardOverlap } from '@/hooks/useKeyboardOverlap';
@@ -11,9 +11,11 @@ type Props = {
   footer?: ReactNode;
   /** A Fab. Left out while the keyboard is open. */
   fab?: ReactNode;
+  /** Of the page that scrolls, to move it. Only with `scroll`. */
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 };
 
-export function Screen({ children, scroll = false, footer, fab }: Props) {
+export function Screen({ children, scroll = false, footer, fab, scrollRef }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   // Inside tabs the tab bar already covers the system navigation bar.
@@ -28,7 +30,7 @@ export function Screen({ children, scroll = false, footer, fab }: Props) {
       style={[styles.fill, { backgroundColor: theme.background, paddingBottom }]}
     >
       {scroll ? (
-        <ScrollView style={styles.fill} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scrollRef} style={styles.fill} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : (

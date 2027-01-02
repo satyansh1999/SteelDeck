@@ -1,5 +1,6 @@
 // Numbers of the analysis in words, for the eye and for a screen reader.
 import { formatDuration, fromKg, type Unit } from '../../format/format.ts';
+import { formatLength } from '../../format/length.ts';
 import { bucketLabel, bucketTitle, type Bucket } from '../progressTime.ts';
 import type { BigNumber, Measure, SectionPoint } from './types.ts';
 
@@ -21,6 +22,25 @@ export function setsNumber(sets: number, per?: Bucket['kind']): BigNumber {
   const n = round1(sets);
   const unit = `${plural(n, 'set')}${per ? ` a ${per}` : ''}`;
   return { value: String(n), unit, spoken: `${n} ${unit}` };
+}
+
+/** "1,234 sets", "0.5 sets", "1 workout": a count that can be large or have halves. */
+export function manyNumber(count: number, one: string): BigNumber {
+  const n = round1(count);
+  const value = n.toLocaleString('en');
+  return { value, unit: plural(n, one), spoken: `${value} ${plural(n, one)}` };
+}
+
+/** "Mon", "Mon and Tue", "Mon, Tue and Wed" */
+export function listText(names: readonly string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** Minutes as on the page of a workout: "47 min", "1 h 5 min". */
+export function lengthNumber(minutes: number): BigNumber {
+  const seconds = Math.round(minutes * 60);
+  // Under a minute formatLength says seconds, else whole minutes.
+  return { value: formatLength(seconds), spoken: spokenDuration(seconds < 60 ? seconds : Math.round(seconds / 60) * 60) };
 }
 
 /** Whole numbers like formatVolume, which Node can't load. */

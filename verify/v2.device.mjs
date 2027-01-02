@@ -411,8 +411,8 @@ check('V.21 a: every row changes its value, the line follows, and all is there a
   ];
   await show(atFirst);
   const order = [];
-  await walk((list) => { for (const n of [...list].sort((a, b) => a.y - b.y)) if (/^(set-\w+|backup-save|backup-restore|trash-row|expiry-notice)$/.test(n.id) && !order.includes(n.id)) order.push(n.id); });
-  assert.deepEqual(order, [...atFirst.map(([row]) => row), 'backup-save', 'backup-restore', 'trash-row'], 'the rows; the reminder is only on an iPhone');
+  await walk((list) => { for (const n of [...list].sort((a, b) => a.y - b.y)) if (/^(set-\w+|backup-save|auto-backup|backup-restore|trash-row|expiry-notice)$/.test(n.id) && !order.includes(n.id)) order.push(n.id); });
+  assert.deepEqual(order, [...atFirst.map(([row]) => row), 'backup-save', 'auto-backup', 'backup-restore', 'trash-row'], 'the rows; the reminder is only on an iPhone');
   await toTop();
   await choose('unit-', 'lb');
   await settingShows('set-step', 'Weight step', '5 lb'); // it changes with the unit

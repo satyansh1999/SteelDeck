@@ -1,16 +1,20 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Tap } from '@/components/ui/Tap';
 import { cardRadius, space, useTheme } from '@/theme';
 
 type Props = {
   children: ReactNode;
   onPress?: () => void;
+  /** Lets the card glide to a new height or place. Only for a card without onPress. */
+  layout?: ComponentProps<typeof Animated.View>['layout'];
 };
 
-export function Card({ children, onPress }: Props) {
+export function Card({ children, onPress, layout }: Props) {
   const theme = useTheme();
   const colors = { backgroundColor: theme.card };
+  if (!onPress && layout) return <Animated.View layout={layout} style={[styles.card, colors]}>{children}</Animated.View>;
   if (!onPress) return <View style={[styles.card, colors]}>{children}</View>;
   return (
     <Tap

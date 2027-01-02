@@ -1,9 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { setText } from '@/analytics/bestSet';
 import { AppText, Card } from '@/components/ui';
-import { setLabels } from '@/components/workout/ExerciseCard';
 import type { Unit } from '@/format/format';
-import type { WorkoutExercise } from '@/repo/workoutRepo';
+import { setLabels, type WorkoutExercise } from '@/repo/workoutRepo';
 import { space } from '@/theme';
 
 /** One exercise of an old workout, only for reading. */

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { AppText, Tap } from '@/components/ui';
 import { space, useTheme } from '@/theme';
@@ -20,13 +20,15 @@ type Props = {
   /** Shows the arrow. Only for a row that opens a page, not a sheet. */
   opensPage?: boolean;
   disabled?: boolean;
+  /** At the right end, not read out. It must not be higher than the row. */
+  end?: ReactNode;
   /** The whole row is the switch. */
   toggle?: { value: boolean; onChange: (on: boolean) => void };
 };
 
 /** One setting with its present value. Without onPress and toggle it is only text. */
 export function SettingRow(props: Props) {
-  const { icon, title, detail, detailTone = 'dim', testID, detailTestID, extra, onPress, opensPage = false, disabled = false, toggle } = props;
+  const { icon, title, detail, detailTone = 'dim', testID, detailTestID, extra, onPress, opensPage = false, disabled = false, end, toggle } = props;
   const theme = useTheme();
   const label = [title, detail, extra?.text].filter(Boolean).join(', ');
   const color = (tone: Tone) => ({ color: tone === 'danger' ? theme.danger : theme.textDim });
@@ -40,6 +42,7 @@ export function SettingRow(props: Props) {
           <Text testID={extra.testID} accessibilityLiveRegion="polite" style={[styles.detail, color(extra.tone ?? 'dim')]}>{extra.text}</Text>
         ) : null}
       </View>
+      {end}
       {opensPage ? <Ionicons name="chevron-forward" size={18} color={theme.textDim} /> : null}
       {toggle ? (
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

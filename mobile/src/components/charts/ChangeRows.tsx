@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Line, Rect } from 'react-native-svg';
+import { PALE } from '@/components/charts/Bars';
 import { percentOf } from '@/components/charts/marks';
-import { PALE } from '@/components/charts/TimeBars';
 import { AppText, Tap } from '@/components/ui';
 import { useLargeText } from '@/hooks/useLargeText';
 import { space, useTheme } from '@/theme';

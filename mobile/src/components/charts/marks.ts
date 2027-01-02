@@ -3,14 +3,47 @@ import { nearestIndex, type Slots } from './scale.ts';
 
 export interface Place { x: number; y: number }
 
-const two = (n: number) => Number(n.toFixed(2));
+const two = (n: number) => {
+  'worklet';
+  return Number(n.toFixed(2));
+};
 
 /** A bar that is round only at its top. */
 export function barPath(x: number, y: number, width: number, height: number, corner: number): string {
+  'worklet';
   const r = Math.max(0, Math.min(corner, width / 2, height));
   const [left, right, top, bottom] = [x, x + width, y, y + height].map(two);
   const [a, b, c] = [x + r, x + width - r, y + r].map(two);
   return `M ${left} ${bottom} V ${c} Q ${left} ${top} ${a} ${top} H ${b} Q ${right} ${top} ${right} ${c} V ${bottom} Z`;
+}
+
+export interface BarLook {
+  width: number;
+  /** The value at the upper edge of the plot; the lower one is always 0. */
+  top: number;
+  /** Height of the plot, and where it ends below. */
+  plot: number;
+  ground: number;
+  /** Room for an edge that is drawn around the bar. */
+  inset: number;
+  corner: number;
+}
+/** A very small value is still not nothing. */
+const LOWEST = 2;
+
+/** All bars of one color as one shape. Without a value there is no bar. While they move, a value can be higher than the axis. */
+export function barsPath(lefts: readonly number[], values: readonly number[], look: BarLook): string {
+  'worklet';
+  const { width, top, plot, ground, inset, corner } = look;
+  let path = '';
+  for (let i = 0; i < lefts.length; i++) {
+    const value = values[i];
+    if (!(value > 0)) continue;
+    const height = Math.min(ground, Math.max(LOWEST, (value / top) * plot));
+    path += `${barPath(lefts[i] + inset, ground - height + inset, width - 2 * inset, height - inset, corner)} `;
+  }
+  // An empty shape is not allowed everywhere.
+  return path || 'M 0 0';
 }
 
 /** Straight from point to point. Points without a value are left out before, so gaps are crossed. */

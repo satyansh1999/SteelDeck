@@ -127,6 +127,7 @@ test('P15 nothing to see', () => {
   assert.deepEqual(Object.values(empty).map((s) => (s.state === 'empty' ? s.text : s.state)), [
     'No workouts in this time', 'No workouts in this time', 'No sets to compare in this time', 'No new record in this time',
     'No sets in this time', 'No sets for Chest in this time', 'About the same as before',
+    'No sets with reps in this time', 'No sets in this time', 'No workouts in this time', 'No sets in this time', 'No workouts in this time', 'No sets in this time',
   ]);
   assert.equal(readAnalysis(db, input({ time: '4w', filter: filter({ routineIds: ['push'] }) })).state, 'nothing_found');
   assert.equal(readAnalysis(db, input({ time: 'all', filter: filter({ routineIds: ['pull'] }) })).state, 'nothing_found');

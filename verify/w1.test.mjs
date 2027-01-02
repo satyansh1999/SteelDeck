@@ -49,8 +49,8 @@ test('W.3 notifications are asked for only by the switch on an iPhone', () => {
   assert.match(read(SRC, 'app', 'settings.tsx'), /EXPIRES \? <ExpiryRow \/> : null/);
 });
 
-test('W.4 only "Yes" and a restore on an empty phone count as a backup', () => {
-  assert.deepEqual(using(/\bbackupSaved\(/), ['backup/backup.ts', 'backup/backupStatus.ts', 'components/settings/BackupPrompt.tsx']);
+test('W.4 only "Yes", a restore on an empty phone and a checked automatic backup count as a backup', () => {
+  assert.deepEqual(using(/\bbackupSaved\(/), ['autoBackup/engine.ts', 'backup/backup.ts', 'backup/backupStatus.ts', 'components/settings/BackupPrompt.tsx']);
   const text = sources.find((f) => f.name === 'components/settings/BackupPrompt.tsx').text;
   assert.equal(text.match(/\bbackupSaved\(/g).length, 1);
   assert.match(text, /backupSaved\(env\.db, at\)/, 'the time of the file');

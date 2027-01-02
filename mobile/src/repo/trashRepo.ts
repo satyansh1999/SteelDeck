@@ -1,5 +1,6 @@
 import type { Db } from '../db/db.ts';
 import { deleteRow, saveRow, type Env } from '../db/rows.ts';
+import { activeWorkoutId } from './workoutRepo.ts';
 
 export const TRASH_DAYS = 30;
 const DAY = 86_400_000;
@@ -25,7 +26,26 @@ export function deletedWorkouts(db: Db, now: number): DeletedWorkout[] {
 export function restoreWorkout(env: Env, id: string): void {
   const at = env.db.get<{ at: number | null }>('SELECT deleted_at AS at FROM workouts WHERE id = ?', [id])?.at;
   if (at === undefined || at === null) return;
-  const from = at - SAME_ACTION_MS;
+  bringBack(env, id, at - SAME_ACTION_MS, at);
+}
+
+/** A discarded workout is running again after that, so there must be no other one. */
+export function canRestoreDiscarded(db: Db, id: string): boolean {
+  const workout = db.get<{ deletedAt: number | null; endedAt: number | null }>(
+    'SELECT deleted_at AS deletedAt, ended_at AS endedAt FROM workouts WHERE id = ?', [id]);
+  return !!workout && workout.deletedAt !== null && workout.endedAt === null && activeWorkoutId(db) === null;
+}
+
+/** Brings a discarded workout back as it was. False, and nothing changes, if it can't come back. */
+export function restoreDiscarded(env: Env, id: string): boolean {
+  if (!canRestoreDiscarded(env.db, id)) return false;
+  const { at } = env.db.get<{ at: number }>('SELECT deleted_at AS at FROM workouts WHERE id = ?', [id])!;
+  // deleteWorkout gave all rows this time. A set that was removed just before stays away.
+  bringBack(env, id, at, at);
+  return true;
+}
+
+function bringBack(env: Env, id: string, from: number, at: number): void {
   const exercises = env.db.all<{ id: string }>(
     'SELECT id FROM workout_exercises WHERE workout_id = ? AND deleted_at BETWEEN ? AND ?', [id, from, at]);
   for (const exercise of exercises) {

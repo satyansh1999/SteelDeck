@@ -9,6 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { PKG, tap } from './device.mjs';
 import { ROOT, adb, exe, sdk } from './lib.mjs';
+import { SEED_EXERCISES } from '../mobile/src/data/seedExercises.ts';
 import {
   button, byId, field, hideKeyboard, label, nameIn, press, pullDb, pushDb, reveal, row, scroll, search,
   setDump, standardDump, startApp, until, view,
@@ -58,7 +59,7 @@ export async function keepFreshDb() {
   await startApp();
   const db = pullDb();
   assert.ok(db.prepare("SELECT 1 FROM settings WHERE key = 'device_id'").get(), 'no device_id in the fresh database');
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM exercises').get().n, 56, 'starter exercises in the fresh database');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM exercises').get().n, SEED_EXERCISES.length, 'starter exercises in the fresh database');
   db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
   db.close();
   pristine = db.file;

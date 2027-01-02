@@ -1,4 +1,5 @@
-import { StyleSheet } from 'react-native';
+import type { Ref } from 'react';
+import { StyleSheet, type HostInstance } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Tap } from '@/components/ui/Tap';
 import { radius, space, useTheme } from '@/theme';
@@ -12,9 +13,11 @@ type Props = {
   /** Read out instead of the label, for example "Start Push" on a button "Start". */
   accessibilityLabel?: string;
   testID?: string;
+  /** For the focus of a screen reader. */
+  ref?: Ref<HostInstance>;
 };
 
-export function Button({ label, onPress, kind = 'primary', disabled = false, accessibilityLabel = label, testID }: Props) {
+export function Button({ label, onPress, kind = 'primary', disabled = false, accessibilityLabel = label, testID, ref }: Props) {
   const theme = useTheme();
   const look = {
     primary: { box: { backgroundColor: theme.accent, borderColor: theme.accent }, text: theme.onAccent },
@@ -24,6 +27,7 @@ export function Button({ label, onPress, kind = 'primary', disabled = false, acc
   }[kind];
   return (
     <Tap
+      ref={ref}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"

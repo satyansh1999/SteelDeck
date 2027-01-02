@@ -2,7 +2,7 @@
   "expo": {
     "name": "SteelDeck",
     "slug": "steeldeck",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "steeldeck",
@@ -18,7 +18,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "dev.satyansh.steeldeck",
-      "versionCode": 3
+      "versionCode": 4
     },
     "web": {
       "output": "server",
@@ -44,7 +44,8 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#FF6B4A"
         }
-      ]
+      ],
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,

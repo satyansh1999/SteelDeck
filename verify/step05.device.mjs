@@ -9,6 +9,7 @@ import { after, before, test } from 'node:test';
 import { PKG, forceStop, launch, screenshot, waitFor } from './device.mjs';
 import { adb, exe, sdk } from './lib.mjs';
 import { countFlow } from './step05.flow.mjs';
+import { SEED_EXERCISES } from '../mobile/src/data/seedExercises.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'sd-db-'));
 const adbBytes = (...args) => execFileSync(join(sdk(), 'platform-tools', exe('adb')), args, { maxBuffer: 64 * 1024 * 1024 });
@@ -35,7 +36,7 @@ let deviceId;
 test('5.6 the rows on disk are right', () => {
   const db = pullDb();
   const n = (sql) => db.prepare(sql).get().n;
-  assert.equal(n("SELECT COUNT(*) AS n FROM exercises WHERE is_custom = 0 AND dirty = 0 AND id LIKE 'ex-%'"), 56);
+  assert.equal(n("SELECT COUNT(*) AS n FROM exercises WHERE is_custom = 0 AND dirty = 0 AND id LIKE 'ex-%'"), SEED_EXERCISES.length);
   assert.equal(n("SELECT COUNT(*) AS n FROM exercises WHERE is_custom = 1 AND dirty = 1 AND name LIKE 'Test %'"), 3);
   assert.equal(db.prepare('PRAGMA user_version').get().user_version, 1);
   const ids = db.prepare("SELECT value FROM settings WHERE key = 'device_id'").all();
@@ -48,7 +49,7 @@ test('5.6 the rows on disk are right', () => {
 
 test('5.7 the phone keeps its id', async () => {
   launch();
-  await waitFor(/^Exercises: 59$/);
+  await waitFor(new RegExp(`^Exercises: ${SEED_EXERCISES.length + 3}$`));
   const db = pullDb();
   assert.equal(db.prepare("SELECT value FROM settings WHERE key = 'device_id'").get().value, deviceId);
   db.close();
@@ -70,6 +71,6 @@ test('5.8 a database from a newer app is reported and left alone', async () => {
   screenshot('step-05', 'database-too-new');
   const after = pullDb();
   assert.equal(after.prepare('PRAGMA user_version').get().user_version, 99);
-  assert.equal(after.prepare('SELECT COUNT(*) AS n FROM exercises').get().n, 59);
+  assert.equal(after.prepare('SELECT COUNT(*) AS n FROM exercises').get().n, SEED_EXERCISES.length + 3);
   after.close();
 });

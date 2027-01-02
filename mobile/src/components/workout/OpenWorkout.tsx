@@ -1,15 +1,18 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Stack, useIsFocused, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { write } from '@/appDb';
 import { Elapsed } from '@/components/Elapsed';
-import { AppText, Button, EmptyState, Screen } from '@/components/ui';
+import { ActionSheet, AppText, Button, EmptyState, Screen } from '@/components/ui';
+import { discardText } from '@/components/workout/discardText';
 import { WorkoutField, type WorkoutFieldHandle } from '@/components/workout/WorkoutField';
 import { WorkoutList } from '@/components/workout/WorkoutList';
-import { deleteRow, saveRow } from '@/db/rows';
+import { saveRow } from '@/db/rows';
 import { finishWorkout, type Workout } from '@/repo/workoutRepo';
 import { space, useTheme } from '@/theme';
+import { discardWithUndo } from '@/undo';
 
 function KeepAwake() {
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
@@ -22,6 +25,7 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
   const router = useRouter();
   const theme = useTheme();
   const focused = useIsFocused();
+  const [menuOpen, setMenuOpen] = useState(false);
   // Set just before the workout is finished or discarded, so that the screen keeps its content
   // while it goes away. A ref, because a state could be drawn later than the change in the database.
   const leaving = useRef<Workout | null>(null);
@@ -35,7 +39,12 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
   const stopAsking = () => { asking.current = false; };
   const sayEmpty = () => Alert.alert(
     'Nothing to save yet', 'Tick at least one set, or discard the workout.',
-    [{ text: 'OK', onPress: stopAsking }], { cancelable: true, onDismiss: stopAsking },
+    [
+      { text: 'Keep going', style: 'cancel', onPress: stopAsking },
+      // Asks no second time: this is an answer already, and "Undo" follows.
+      { text: 'Discard workout', style: 'destructive', onPress: () => { stopAsking(); discard(); } },
+    ],
+    { cancelable: true, onDismiss: stopAsking },
   );
 
   const finish = () => {
@@ -70,7 +79,7 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
     asking.current = true;
     name.current?.flush();
     if (!TextInput.State.currentlyFocusedInput()) { askFinish(); return; }
-    // A button in the header does not take the focus. Fields save on blur, which arrives a moment later.
+    // The buttons do not take the focus. Fields save on blur, which arrives a moment later.
     Keyboard.dismiss();
     wait.current = setTimeout(askFinish, 150);
   };
@@ -79,18 +88,26 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
     if (leaving.current) return;
     leaving.current = workout;
     try {
-      write((env) => deleteRow(env, 'workouts', id));
+      discardWithUndo(id);
     } catch (e) {
       leaving.current = null;
       throw e;
     }
     router.dismissTo({ pathname: '/' });
   };
-  const onDiscard = () => Alert.alert(
-    'Discard workout?', 'This workout and all its sets will be removed.',
+  const askDiscard = () => Alert.alert(
+    'Discard workout?', discardText(workout),
     [{ text: 'Cancel', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: discard }],
     { cancelable: true },
   );
+
+  const openMenu = () => {
+    if (asking.current || leaving.current) return;
+    // What is typed is saved now, so that "Undo" also brings that back.
+    name.current?.flush();
+    Keyboard.dismiss();
+    setMenuOpen(true);
+  };
 
   const saveName = (text: string) => {
     if (leaving.current) return;
@@ -106,6 +123,7 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
       </View>
     </View>
   );
+  const ticked = workout.exercises.some((e) => e.sets.some((s) => s.completedAt !== null));
   const footer = (
     <View style={styles.footer}>
       <Button
@@ -114,7 +132,8 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
         // navigate, not push: a double tap opens the list once.
         onPress={() => router.navigate({ pathname: '/workout/add-exercise', params: { workoutId: id } })}
       />
-      <Button kind="danger" label="Discard workout" onPress={onDiscard} />
+      {/* Where the last set ends, and highlighted as soon as there is something to save. */}
+      <Button kind={ticked ? 'primary' : 'plain'} label="Finish workout" onPress={onFinish} testID="finish-workout" />
     </View>
   );
 
@@ -123,14 +142,25 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable
-              onPress={onFinish}
-              accessibilityRole="button"
-              accessibilityLabel="Finish"
-              style={({ pressed }) => [styles.finish, pressed && styles.pressed]}
-            >
-              <AppText style={[styles.finishText, { color: theme.accent }]}>Finish</AppText>
-            </Pressable>
+            <View style={styles.buttons}>
+              <Pressable
+                onPress={openMenu}
+                testID="workout-menu"
+                accessibilityRole="button"
+                accessibilityLabel="Workout menu"
+                style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+              >
+                <Ionicons name="ellipsis-horizontal" size={22} color={theme.accent} />
+              </Pressable>
+              <Pressable
+                onPress={onFinish}
+                accessibilityRole="button"
+                accessibilityLabel="Finish"
+                style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+              >
+                <AppText maxFontSizeMultiplier={1.3} style={[styles.finishText, { color: theme.accent }]}>Finish</AppText>
+              </Pressable>
+            </View>
           ),
         }}
       />
@@ -141,6 +171,12 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
         empty={<EmptyState title="Add your first exercise" text="Your sets will show up here." />}
         footer={footer}
       />
+      <ActionSheet
+        visible={menuOpen}
+        title={workout.name}
+        onClose={() => setMenuOpen(false)}
+        actions={[{ label: 'Discard workout', onPress: askDiscard, danger: true }]}
+      />
     </Screen>
   );
 }
@@ -148,9 +184,10 @@ export function OpenWorkout({ workout: stored }: { workout: Workout }) {
 const styles = StyleSheet.create({
   header: { gap: space.m },
   time: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  // Room between the two, so that nobody discards by accident.
-  footer: { gap: space.xl * 2 },
-  finish: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s },
+  // Room between the two, so that nobody finishes instead of adding an exercise.
+  footer: { gap: space.xl },
+  buttons: { flexDirection: 'row', alignItems: 'center' },
+  button: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s },
   finishText: { fontWeight: '600' },
   pressed: { opacity: 0.7 },
 });

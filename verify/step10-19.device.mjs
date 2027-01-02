@@ -403,10 +403,11 @@ check('15.3 and 15.5 nothing ticked: no finish, but discard', async () => {
   await press('Finish');
   const asked = await until('a question or the message', (list) => label(message)(list) ?? label(/2 sets are not ticked/)(list));
   if (!message.test(asked.text + asked.desc)) await answer(/2 sets are not ticked/, 'Finish');
-  await answer(message, 'OK');
+  await answer(message, 'Keep going');
   await inWorkout();
   await state(0);
   for (const choice of ['Cancel', 'Discard']) {
+    await press('Workout menu');
     await press('Discard workout');
     await until('the question with "Cancel"', answerButton('Cancel'));
     tap(await until(`the answer "${choice}"`, answerButton(choice)));
@@ -614,7 +615,7 @@ check('B.1 buttons are at least 48 dp high', async () => {
   await press('Continue');
   await inWorkout();
   await tick('e1-s1');
-  for (const name of ['Finish', 'Add exercise']) await measure(name);
+  for (const name of ['Finish', 'Workout menu', 'Add exercise', 'Finish workout']) await measure(name);
   await press('Finish');
   await onSummary();
   await measure('Done');

@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { RECORDS_AT_FIRST, type EmptySection, type RecordsSection } from '@/analytics/sections/types';
 import { AnalysisCard } from '@/components/progress/AnalysisCard';
+import { ShortList } from '@/components/progress/ShortList';
 import { sectionId, sectionName, type CardProps } from '@/components/progress/shared';
+import { useShowAll } from '@/components/progress/useShowAll';
 import { AppText, Tap } from '@/components/ui';
 import { useOpen } from '@/hooks/useOpen';
 import { space, useTheme } from '@/theme';
@@ -14,21 +16,20 @@ const ID = sectionId('records');
 export const RecordsCard = memo(function RecordsCard({ section, filterText, timeText }: CardProps<RecordsSection | EmptySection>) {
   const theme = useTheme();
   const open = useOpen();
-  const [all, setAll] = useState(false);
+  const { all, showAll, firstNew } = useShowAll();
   const common = { title: sectionName('records'), filter: filterText, testID: ID };
   if (section.state === 'empty') return <AnalysisCard {...common} empty={section.text} />;
-  const rows = all ? section.rows : section.rows.slice(0, RECORDS_AT_FIRST);
   return (
     <AnalysisCard
       {...common}
       number={section.number}
       detail={timeText}
-      more={section.more && !all ? { label: section.more, onPress: () => setAll(true) } : undefined}
+      more={section.more && !all ? { label: section.more, onPress: showAll } : undefined}
     >
-      <View>
-        {rows.map(({ key, workoutId, name, text, day, spoken }) => (
+      <ShortList rows={section.rows} atFirst={RECORDS_AT_FIRST} all={all} firstNew={firstNew}>
+        {({ key, workoutId, name, text, day, spoken }, ref) => (
           <Tap
-            key={key}
+            ref={ref}
             testID={`${ID}-${key}`}
             scale={0.98}
             onPress={() => open({ pathname: '/workout/[id]', params: { id: workoutId } })}
@@ -43,8 +44,8 @@ export const RecordsCard = memo(function RecordsCard({ section, filterText, time
             </View>
             <Ionicons name="chevron-forward" size={20} color={theme.textDim} />
           </Tap>
-        ))}
-      </View>
+        )}
+      </ShortList>
     </AnalysisCard>
   );
 });

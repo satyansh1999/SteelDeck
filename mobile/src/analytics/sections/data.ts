@@ -6,8 +6,8 @@ import type { AnalysisInput, AnalysisSettings } from './types.ts';
 
 export interface AnalysisExercise extends FilterSet { name: string; tracking: Tracking }
 export interface AnalysisSet { exercise: AnalysisExercise; weightKg: number; reps: number; durationS: number }
-/** A finished workout with its counted sets, in their order. */
-export interface AnalysisWorkout extends FilterWorkout { id: string; sets: AnalysisSet[] }
+/** A finished workout with its counted sets, in their order. lengthMs: from start to end as stored, so it can be 0, less, or days. */
+export interface AnalysisWorkout extends FilterWorkout { id: string; lengthMs: number; sets: AnalysisSet[] }
 /** workouts: oldest first. first: day of the first one, null without any. */
 export interface AnalysisData { workouts: AnalysisWorkout[]; first: string | null }
 

@@ -1,15 +1,42 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useDbQuery } from '@/appDb';
 import { AppText, Chip, EmptyState, FAB_SPACE, Field, type FabScroll } from '@/components/ui';
 import { MUSCLES, type Muscle } from '@/data/muscles';
-import { listExercises, type Exercise } from '@/repo/exerciseRepo';
+import { listExercises, matchesSearch, type Exercise } from '@/repo/exerciseRepo';
 import { space, useTheme } from '@/theme';
 
 /** 'chest' becomes 'Chest'. */
 export function capitalize(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
+
+/** Long enough after a letter that the result is not read into the typing. */
+const SAY_AFTER_MS = 800;
+
+interface RowProps { exercise: Exercise; onSelect: (exercise: Exercise) => void }
+
+/** memo: a letter in the search changes which rows are there, not what is in them. */
+const ExerciseRow = memo(function ExerciseRow({ exercise, onSelect }: RowProps) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={`exercise-${exercise.id}`}
+      accessibilityRole="button"
+      onPress={() => onSelect(exercise)}
+      style={({ pressed }) => [
+        styles.row,
+        { borderBottomColor: theme.border },
+        pressed && { backgroundColor: theme.card },
+      ]}
+    >
+      <AppText>{exercise.name}</AppText>
+      <AppText variant="small" dim>
+        {`${capitalize(exercise.primaryMuscle)} · ${capitalize(exercise.equipment)}${exercise.archived ? ' · Archived' : ''}`}
+      </AppText>
+    </Pressable>
+  );
+});
 
 interface Props {
   onSelect: (exercise: Exercise) => void;
@@ -21,15 +48,30 @@ interface Props {
 }
 
 export function ExerciseList({ onSelect, includeArchived = false, fabScroll, between }: Props) {
-  const theme = useTheme();
   const [search, setSearch] = useState('');
   const [muscle, setMuscle] = useState<Muscle | undefined>(undefined);
   const limited = search.trim() !== '' || muscle !== undefined;
   const list = useRef<FlatList<Exercise>>(null);
-  const exercises = useDbQuery(
-    (db) => listExercises(db, { search, muscle, includeArchived }),
-    [search, muscle, includeArchived],
+  // Read once and not for each letter, so that the rows stay the same objects.
+  const all = useDbQuery((db) => listExercises(db, { includeArchived }), [includeArchived]);
+  const exercises = useMemo(
+    () => all.filter((e) => (muscle === undefined || e.primaryMuscle === muscle) && matchesSearch(e, search)),
+    [all, search, muscle],
   );
+
+  // The function of the caller is a new one on every render, which would draw every row again.
+  const latest = useRef(onSelect);
+  useEffect(() => { latest.current = onSelect; });
+  const select = useCallback((exercise: Exercise) => latest.current(exercise), []);
+
+  const count = exercises.length;
+  useEffect(() => {
+    if (!limited) return;
+    const text = count === 0 ? 'No exercise found' : count === 1 ? '1 exercise' : `${count} exercises`;
+    // On both systems: no line on the screen says it, so nothing else reads it.
+    const timer = setTimeout(() => AccessibilityInfo.announceForAccessibility(text), SAY_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [limited, search, muscle, count]);
 
   // A new filter starts at the top, not in the middle of the new results.
   useEffect(() => {
@@ -38,7 +80,7 @@ export function ExerciseList({ onSelect, includeArchived = false, fabScroll, bet
 
   return (
     <View style={styles.container}>
-      <Field label="Search" hideLabel value={search} onChangeText={setSearch} placeholder="Name of the exercise" />
+      <Field label="Search" hideLabel value={search} onChangeText={setSearch} placeholder="Name, equipment or muscle" clearable testID="exercise-search" />
       <ScrollView
         horizontal
         style={styles.chips}
@@ -74,22 +116,8 @@ export function ExerciseList({ onSelect, includeArchived = false, fabScroll, bet
           // Only if all of them are archived, in a list that leaves those out.
           <EmptyState icon="list-outline" title="No exercises" text={'Make one with "New exercise".'} />
         )}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onSelect(item)}
-            style={({ pressed }) => [
-              styles.row,
-              { borderBottomColor: theme.border },
-              pressed && { backgroundColor: theme.card },
-            ]}
-          >
-            <AppText>{item.name}</AppText>
-            <AppText variant="small" dim>
-              {`${capitalize(item.primaryMuscle)} · ${capitalize(item.equipment)}${item.archived ? ' · Archived' : ''}`}
-            </AppText>
-          </Pressable>
-        )}
+        initialNumToRender={12}
+        renderItem={({ item }) => <ExerciseRow exercise={item} onSelect={select} />}
       />
     </View>
   );

@@ -58,8 +58,10 @@ export function addSet(env: Env, workoutExerciseId: string): string {
   const we = env.db.get<{ workout_id: string; exercise_id: string }>('SELECT workout_id, exercise_id FROM workout_exercises WHERE id = ?', [workoutExerciseId])!;
   const sets = getWorkout(env.db, we.workout_id)!.exercises.find((e) => e.id === workoutExerciseId)!.sets;
   const from = sets.at(-1) ?? previousSets(env.db, we.exercise_id, we.workout_id)[0];
+  // Also behind the removed ones: "Undo" brings them back to their old place, before the new set.
+  const last = env.db.get<{ p: number | null }>('SELECT MAX(position) AS p FROM workout_sets WHERE workout_exercise_id = ?', [workoutExerciseId])!.p;
   return saveRow(env, 'workout_sets', {
-    workout_exercise_id: workoutExerciseId, position: sets.length ? sets.at(-1)!.position + 1 : 0,
+    workout_exercise_id: workoutExerciseId, position: last === null ? 0 : last + 1,
     weight_kg: from?.weightKg ?? null, reps: from?.reps ?? null, duration_s: from?.durationS ?? null,
   });
 }
@@ -90,6 +92,24 @@ export function pairWithLastTime(sets: Pick<WorkoutSet, 'setType'>[], last: Prev
     seen.set(setType, n + 1);
     return last.filter((s) => s.setType === setType)[n];
   });
+}
+
+/** What stands before each set. Only working sets are numbered. */
+export function setLabels(sets: readonly Pick<WorkoutSet, 'setType'>[]): string[] {
+  let n = 0;
+  return sets.map(({ setType }) => {
+    if (setType === 'warmup') return 'W';
+    if (setType === 'drop') return 'D';
+    n += 1;
+    return String(n);
+  });
+}
+
+/** As a screen reader should say it, inside a sentence: "set 3", "warm-up set". */
+export function spokenSet(setType: SetType, label: string): string {
+  if (setType === 'warmup') return 'warm-up set';
+  if (setType === 'drop') return 'drop set';
+  return `set ${label}`;
 }
 
 export type SetPatch = Partial<Pick<WorkoutSet, 'setType' | 'weightKg' | 'reps' | 'durationS' | 'rpe'>>;

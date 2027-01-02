@@ -10,6 +10,12 @@ import { APP, KNOWN_FAILURES, ROOT, runCheck } from './lib.mjs';
 const BEFORE = 'e8fcc0d';
 const SRC = join(APP, 'src');
 const FROZEN_FOLDERS = ['db', 'data'];
+/** What 2.2 changes on purpose: starter exercises, search, merging and settings in a backup, automatic backup. */
+const NEW_PACKAGES = ['expo-background-task', 'expo-task-manager'];
+const NEW_IN_LOCK = [...NEW_PACKAGES, 'unimodules-app-loader'];
+const CHANGED_IN_2_2 = ['data/seedExercises.ts', 'repo/exerciseRepo.ts'];
+const ADDED_IN_2_2 = ['data/nameKey.ts'];
+const SQL_IN_2_2 = ['backup/duplicates.ts', 'backup/merging.ts', 'backup/settingsBackup.ts'];
 const FROZEN = [
   'format/format.ts', ...['strength', 'records', 'overview', 'compare', 'consistency', 'target', 'bestSet'].map((f) => `analytics/${f}.ts`),
   ...['statsRepo', 'overviewRepo', 'historyRepo', 'exerciseRepo', 'bodyWeightRepo'].map((f) => `repo/${f}.ts`),
@@ -52,16 +58,17 @@ test('V.12 d: no "any", no switched off type check', () => {
   assert.deepEqual(sources().filter((f) => /@ts-(ignore|nocheck|expect-error)/.test(f.text)).map((f) => f.name), []);
 });
 
-test('V.12 e: no new package, and one native change: the color of the navigation bar', () => {
+test('V.12 e: only the packages of the automatic backup are new, and one native change: the color of the navigation bar', () => {
   const now = JSON.parse(read(APP, 'package.json')), then = JSON.parse(before('mobile/package.json'));
-  for (const part of ['dependencies', 'devDependencies', 'overrides']) assert.deepEqual(now[part], then[part], part);
-  const packages = (text) => Object.entries(JSON.parse(text).packages).filter(([name]) => name).map(([name, p]) => `${name}@${p.version}`).sort();
+  const old = (all) => all && Object.fromEntries(Object.entries(all).filter(([name]) => !NEW_PACKAGES.includes(name)));
+  for (const part of ['dependencies', 'devDependencies', 'overrides']) assert.deepEqual(old(now[part]), then[part], part);
+  const packages = (text) => Object.entries(JSON.parse(text).packages).filter(([name]) => name && !NEW_IN_LOCK.includes(name.replace('node_modules/', ''))).map(([name, p]) => `${name}@${p.version}`).sort();
   assert.deepEqual(packages(read(APP, 'package-lock.json')), packages(before('mobile/package-lock.json')), 'package-lock.json');
   const app = (text) => { const { expo } = JSON.parse(text); delete expo.version; delete expo.android?.versionCode; delete expo.ios?.buildNumber; return expo; };
   const plugin = './plugins/navigation-bar';
   const config = app(read(APP, 'app.json'));
   assert.ok(config.plugins.includes(plugin), plugin);
-  config.plugins = config.plugins.filter((p) => p !== plugin);
+  config.plugins = config.plugins.filter((p) => p !== plugin && !NEW_PACKAGES.includes(p));
   assert.deepEqual(config, app(before('mobile/app.json')), 'app.json, other than the version');
   const imported = new Set(sources().flatMap((f) => [...code(f.text).matchAll(/^(?:import|export)\s[^'";]*?from\s*['"]([^'"./][^'"]*)['"]/gm)].map((m) => m[1]))
     .filter((name) => !/^(@\/|node:)/.test(name)).map((name) => name.split('/').slice(0, name.startsWith('@') ? 2 : 1).join('/')));
@@ -72,16 +79,16 @@ test('V.12 f: the copied files are as before', () => {
   const wrong = [];
   for (const name of [...FROZEN, ...filesBefore.filter((f) => FROZEN_FOLDERS.some((folder) => f.startsWith(`${folder}/`)))]) {
     if (!existsSync(join(SRC, name))) wrong.push(`${name} is missing`);
-    else if (read(SRC, name) !== before(`mobile/src/${name}`)) wrong.push(`${name} differs`);
+    else if (!CHANGED_IN_2_2.includes(name) && read(SRC, name) !== before(`mobile/src/${name}`)) wrong.push(`${name} differs`);
   }
   assert.deepEqual(wrong, []);
-  const added = sources().map((f) => f.name).filter((name) => FROZEN_FOLDERS.some((folder) => name.startsWith(`${folder}/`)) && !filesBefore.includes(name));
+  const added = sources().map((f) => f.name).filter((name) => FROZEN_FOLDERS.some((folder) => name.startsWith(`${folder}/`)) && !filesBefore.includes(name) && !ADDED_IN_2_2.includes(name));
   assert.deepEqual(added, [], 'new files in db or data: the database layout does not change');
 });
 
 test('V.12 g: SQL for reading is in src/repo, and nothing writes by itself', () => {
   assert.deepEqual(lines(/\b(INSERT\s+(OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b/i), []);
-  const fresh = sources().filter((f) => !filesBefore.includes(f.name) && !f.name.startsWith('repo/'));
+  const fresh = sources().filter((f) => !filesBefore.includes(f.name) && !f.name.startsWith('repo/') && !SQL_IN_2_2.includes(f.name));
   assert.deepEqual(fresh.filter((f) => /\bSELECT\b[\s\S]*?\bFROM\b/.test(code(f.text))).map((f) => f.name), [], 'new files with SQL outside src/repo');
 });
 
@@ -98,12 +105,12 @@ test('V.12 i: everybody asks theme.ts whether the app is light or dark', () => {
   assert.deepEqual(sources().filter((f) => f.name !== 'theme.ts' && /\buseColorScheme\b|\bAppearance\./.test(code(f.text))).map((f) => f.name), []);
 });
 
-test('V.12 j: four tabs, settings and workouts are pages, version 2.1.0', () => {
+test('V.12 j: four tabs, settings and workouts are pages, version 2.2.0', () => {
   const tabs = [...code(read(SRC, 'app', '(tabs)', '_layout.tsx')).matchAll(/<Tabs\.Screen\s[^>]*?\bname="(\w+)"/g)].map((m) => m[1]);
   if (tabs.length) assert.deepEqual(tabs, ['index', 'history', 'progress', 'exercises']);
   assert.deepEqual(readdirSync(join(SRC, 'app', '(tabs)')).sort(), ['_layout.tsx', 'exercises.tsx', 'history.tsx', 'index.tsx', 'progress.tsx']);
   for (const page of ['settings.tsx', 'workouts.tsx']) assert.ok(existsSync(join(SRC, 'app', page)), `app/${page}`);
-  assert.deepEqual([JSON.parse(read(APP, 'package.json')).version, JSON.parse(read(APP, 'app.json')).expo.version], ['2.1.0', '2.1.0']);
+  assert.deepEqual([JSON.parse(read(APP, 'package.json')).version, JSON.parse(read(APP, 'app.json')).expo.version], ['2.2.0', '2.2.0']);
   assert.match(read(ROOT, 'CHANGELOG.md'), /^## 2\.0\.0\b.* - 2027-\d\d-\d\d$/m);
 });
 

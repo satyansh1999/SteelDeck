@@ -14,7 +14,9 @@ test('T.6 only themes.ts and themes/ have fixed colors, and only theme.ts choose
   assert.deepEqual(using(/['"`]#[0-9a-f]{3,8}['"`]|\b(rgba?|hsla?)\(/i), ['themes/classic.ts', 'themes/kakei.ts', 'themes/types.ts']);
   // The list to choose from may read them too.
   const list = ['components/settings/ThemeSheet.tsx'];
-  assert.deepEqual(using(/from ['"][^'"]*\/themes(\.ts)?['"]/).filter((name) => !list.includes(name)), ['theme.ts']);
+  // Since 2.2 the settings are in a backup, which checks what it restores.
+  const backup = 'backup/settingsBackup.ts';
+  assert.deepEqual(using(/from ['"][^'"]*\/themes(\.ts)?['"]/).filter((name) => !list.includes(name)), [backup, 'theme.ts']);
   assert.deepEqual(using(/from ['"][^'"]*\/themes\/\w+(\.ts)?['"]/), ['themes.ts']);
   for (const key of [/['"]color_theme['"]/, /['"]theme_mode['"]/]) assert.deepEqual(using(key), ['theme.ts']);
 });

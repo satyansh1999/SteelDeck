@@ -10,7 +10,8 @@ const SRC = join(APP, 'src');
 const REF = join(PLAN, 'reference');
 const MOVED = ['month.test.ts', 'backupStatus.test.ts'];
 /** Changed on purpose by work package W1 (docs/test-plans/ux-w1.md). */
-const CHANGED = ['src/repo/workoutRepo.ts', 'src/repo/routineRepo.ts', 'src/backup/backup.ts'];
+// The last two: more starter exercises and the wider search of 2.2.
+const CHANGED = ['src/repo/workoutRepo.ts', 'src/repo/routineRepo.ts', 'src/backup/backup.ts', 'src/data/seedExercises.ts', 'src/repo/exerciseRepo.ts'];
 const PURE = ['format/month.ts', 'format/date.ts', 'settings.ts', 'backup/backupStatus.ts', 'repo/moveWorkout.ts'];
 const NEW = [
   ...PURE, 'components/HistoryCard.tsx', 'components/Calendar.tsx', 'components/workout/OpenWorkout.tsx',
@@ -118,6 +119,7 @@ test('S.5 no package was added since step 09', () => {
     'expo-file-system', 'expo-font', 'expo-glass-effect', 'expo-haptics', 'expo-image', 'expo-keep-awake',
     'expo-linear-gradient', 'expo-linking', 'expo-notifications', 'expo-router', 'expo-sharing', 'expo-splash-screen',
     'expo-sqlite', 'expo-status-bar', 'expo-symbols', 'expo-system-ui', 'expo-web-browser', 'react', 'react-dom',
+    'expo-background-task', 'expo-task-manager', // the automatic backup of 2.2
     'react-native', 'react-native-gesture-handler', 'react-native-gifted-charts', 'react-native-reanimated',
     'react-native-safe-area-context', 'react-native-screens', 'react-native-svg', 'react-native-web',
     'react-native-worklets', 'zustand',
@@ -130,7 +132,8 @@ test('S.6 the keys of the settings are used only in settings.ts', () => {
   const settings = code(read(SRC, 'settings.ts'));
   for (const key of ['unit', 'weekly_goal', 'step_kg', 'sets_min', 'sets_max']) assert.match(settings, new RegExp(`\\b${key}\\b`), `settings.ts does not use the key ${key}`);
   const bad = [];
-  for (const { name, text } of ownSources().filter((f) => f.name !== 'settings.ts')) {
+  // The settings in a backup need the keys as well (2.2).
+  for (const { name, text } of ownSources().filter((f) => !['settings.ts', 'backup/settingsBackup.ts'].includes(f.name))) {
     const all = code(text);
     for (const m of all.matchAll(/['"`](weekly_goal|step_kg|sets_min|sets_max)['"`]/g)) bad.push(`${name}: ${m[0]}`);
     // "unit" alone is also a normal word, for example the name of a prop

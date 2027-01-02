@@ -7,7 +7,7 @@ import { AnalysisCard } from '@/components/progress/AnalysisCard';
 import { AT_REST, noteWith, sectionId, sectionName, useSeeWorkouts, useShown, type CardProps } from '@/components/progress/shared';
 
 /** Sets a week for each muscle. Only a chosen one opens its workouts. */
-export const MusclesCard = memo(function MusclesCard({ section, filterText, timeText }: CardProps<MusclesSection | EmptySection>) {
+export const MusclesCard = memo(function MusclesCard({ section, filterText, timeText, rise }: CardProps<MusclesSection | EmptySection> & { rise?: boolean }) {
   const ready = section.state === 'ready' ? section : null;
   const rows = ready?.rows ?? [];
   const reading = useReading(rows.map((r) => r.key));
@@ -17,7 +17,14 @@ export const MusclesCard = memo(function MusclesCard({ section, filterText, time
   const chosen = rows.find((r) => r.key === reading.chosen);
   return (
     <AnalysisCard {...common} {...shown} seeWorkoutsOf={chosen?.name} note={noteWith(section.note, section.range)}>
-      <RowBars rows={rows} range={section.range ?? undefined} chosen={reading.chosen} onPick={reading.onPick} testID={`${common.testID}-plot`} />
+      <RowBars
+        rows={rows}
+        range={section.range ?? undefined}
+        chosen={reading.chosen}
+        onPick={reading.onPick}
+        rise={rise}
+        testID={`${common.testID}-plot`}
+      />
     </AnalysisCard>
   );
 });

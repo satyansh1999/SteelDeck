@@ -17,9 +17,18 @@ export function deletedText(workouts: number): string {
   return workouts === 1 ? '1 workout' : `${workouts} workouts`;
 }
 
-export function restoredText(count: number): string {
-  if (count === 0) return 'Everything was already there';
-  return count === 1 ? '1 entry was restored' : `${count} entries were restored`;
+const counted = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+
+/** "12 entries and 4 settings were restored, 2 duplicates merged" */
+export function restoredText(rows: number, merged = 0, settings = 0): string {
+  const parts = [
+    ...(rows > 0 ? [counted(rows, 'entry', 'entries')] : []),
+    ...(settings > 0 ? [counted(settings, 'setting', 'settings')] : []),
+  ];
+  const restored = parts.length === 0
+    ? 'Everything was already there'
+    : `${parts.join(' and ')} ${rows + settings === 1 ? 'was' : 'were'} restored`;
+  return merged > 0 ? `${restored}, ${counted(merged, 'duplicate', 'duplicates')} merged` : restored;
 }
 
 export function restoreError(error: unknown): string {

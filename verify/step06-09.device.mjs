@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { PKG, clearLog, fatalErrors, isRunning, screenshot, tap } from './device.mjs';
 import { adb } from './lib.mjs';
+import { SEED_EXERCISES } from '../mobile/src/data/seedExercises.ts';
 import { installFastDump, removeFastDump } from './workout.mjs';
 import {
   backToList, button, choose, field, heightOf, hideKeyboard, idsWith, keyboardShown, label, nameIn, openExercise,
@@ -232,7 +233,7 @@ check('9.10 the rows on disk are right', () => {
   }], 'custom exercises (made by 9.4)');
   const squat = db.prepare("SELECT name, is_custom, dirty, secondary_muscles FROM exercises WHERE id = 'ex-squat'").get();
   assert.deepEqual({ ...squat }, { name: 'Squat deep', is_custom: 0, dirty: 1, secondary_muscles: '["glutes","hamstrings"]' }, 'ex-squat (renamed by 9.9)');
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM exercises WHERE is_custom = 0 AND id LIKE 'ex-%'").get().n, 56, 'starter exercises');
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM exercises WHERE is_custom = 0 AND id LIKE 'ex-%'").get().n, SEED_EXERCISES.length, 'starter exercises');
   db.close();
 });
 

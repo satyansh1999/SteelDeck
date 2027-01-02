@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { useMemo } from 'react';
 import { create } from 'zustand';
+import { mergeAtStart } from './backup/duplicates.ts';
 import { seedExercises } from './data/seedExercises.ts';
 import type { Db } from './db/db.ts';
 import { openExpoDb } from './db/expoDb.ts';
@@ -21,6 +22,7 @@ export function initDatabase(): void {
     setSetting(db, 'device_id', deviceId);
   }
   env = { db, deviceId, now: () => Date.now(), newId: () => Crypto.randomUUID() };
+  mergeAtStart(env);
 }
 
 const useVersion = create(() => ({ version: 0 }));

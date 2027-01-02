@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useDbQuery, write } from '@/appDb';
 import { BackupSection } from '@/components/settings/BackupSection';
 import { ExpiryRow } from '@/components/settings/ExpiryRow';
@@ -30,8 +30,9 @@ export default function SettingsScreen() {
   const themeKey = useThemeKey();
   const [open, setOpen] = useState<'mode' | 'theme' | 'unit' | 'goal' | 'step' | 'sets' | null>(null);
   const close = () => setOpen(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   return (
-    <Screen scroll>
+    <Screen scroll scrollRef={scroller}>
       <View style={styles.sections}>
         <SettingsSection title="Appearance">
           <SettingRow testID="set-mode" icon="contrast-outline" title="Mode" detail={MODE_NAMES[mode]} onPress={() => setOpen('mode')} />
@@ -52,7 +53,7 @@ export default function SettingsScreen() {
             detail={setsText(setsMin, setsMax)} onPress={() => setOpen('sets')}
           />
         </SettingsSection>
-        <BackupSection />
+        <BackupSection scroller={scroller} />
         <SettingsSection title="About">
           <SettingRow testID="version" icon="information-circle-outline" title="Version" detail={Constants.expoConfig?.version} />
           {EXPIRES ? <ExpiryRow /> : null}

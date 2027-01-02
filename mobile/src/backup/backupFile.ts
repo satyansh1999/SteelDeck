@@ -4,11 +4,13 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { dataChanged, env } from '../appDb.ts';
 import { localDateOf } from '../format/format.ts';
-import { exportBackup, importBackup } from './backup.ts';
+import { loadTheme } from '../theme.ts';
+import { exportBackup, importWithReport, type ImportReport } from './backup.ts';
 
 const PREFIX = 'steeldeck-backup-';
-// Many years of workouts. Much larger files could use up the memory of the phone.
-const MAX_BYTES = 30 * 1024 * 1024;
+// More than 30 years with 5 workouts a week (500 workouts are about 5.6 MB). Much larger files could use up
+// the memory of the phone.
+const MAX_BYTES = 100 * 1024 * 1024;
 
 /** Each file holds all workouts, so only the newest one may stay in the cache. */
 function removeOldFiles(): void {
@@ -45,19 +47,21 @@ async function startsLikeBackup(file: File): Promise<boolean> {
 }
 
 /**
- * Returns how many rows came in, null if no file was chosen. Throws NOT_A_BACKUP, BACKUP_TOO_NEW,
+ * Returns what came in, null if no file was chosen. Throws NOT_A_BACKUP, BACKUP_TOO_NEW,
  * FILE_TOO_LARGE or the error of the system. After an error nothing has changed.
  */
-export async function pickBackup(): Promise<number | null> {
+export async function pickBackup(): Promise<ImportReport | null> {
   const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
   if (picked.canceled) return null;
   const copy = new File(picked.assets[0].uri);
   try {
     if (!(await startsLikeBackup(copy))) throw new Error('NOT_A_BACKUP');
     if (copy.size > MAX_BYTES) throw new Error('FILE_TOO_LARGE');
-    const count = importBackup(env, await copy.text());
+    const report = importWithReport(env, await copy.text());
     dataChanged();
-    return count;
+    // The colors are kept outside the database, so they do not notice by themselves.
+    if (report.settings > 0) loadTheme();
+    return report;
   } finally {
     // The picker made this copy only for us.
     try { copy.delete(); } catch { /* The system empties the cache itself. */ }

@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated';
 import { AppText, Card, Tap } from '@/components/ui';
 import { useLargeText } from '@/hooks/useLargeText';
+import { PRESS_MS } from '@/motion';
 import { space, useTheme } from '@/theme';
+
+/** For a button that comes with a choice. */
+const APPEAR = FadeIn.duration(PRESS_MS);
 
 type Props = {
   title: string;
@@ -58,19 +63,23 @@ export function AnalysisCard({ title, filter, head, number, detail, note, empty,
             ) : null}
             {children ? <View style={styles.content}>{children}</View> : null}
             {note ? <Text testID={`${testID}-note`} style={[styles.small, styles.note, dim]}>{note}</Text> : null}
-            {onSeeWorkouts || more ? (
-              <View style={[styles.buttons, large ? null : styles.beside]}>
-                {onSeeWorkouts ? (
-                  <TextButton
-                    label="See workouts"
-                    spoken={seeWorkoutsOf ? `See workouts, ${seeWorkoutsOf}` : undefined}
-                    onPress={onSeeWorkouts}
-                    testID={`${testID}-see`}
-                  />
-                ) : null}
-                {more ? <TextButton label={more.label} onPress={more.onPress} testID={`${testID}-more`} /> : null}
-              </View>
-            ) : null}
+            <LayoutAnimationConfig skipEntering>
+              {onSeeWorkouts || more ? (
+                <View style={[styles.buttons, large ? null : styles.beside]}>
+                  {onSeeWorkouts ? (
+                    <Animated.View entering={APPEAR}>
+                      <TextButton
+                        label="See workouts"
+                        spoken={seeWorkoutsOf ? `See workouts, ${seeWorkoutsOf}` : undefined}
+                        onPress={onSeeWorkouts}
+                        testID={`${testID}-see`}
+                      />
+                    </Animated.View>
+                  ) : null}
+                  {more ? <TextButton label={more.label} onPress={more.onPress} testID={`${testID}-more`} /> : null}
+                </View>
+              ) : null}
+            </LayoutAnimationConfig>
           </>
         )}
       </View>

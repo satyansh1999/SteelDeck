@@ -77,6 +77,13 @@ A change in `src/` shows in both apps. A new native library or a change in `app.
 | P33 | Steps 31 to 36: `app/(tabs)/progress.tsx` with week, days, muscles, strength, body weight | Since v2.0 seven sections with one time and one filter (`docs/specs/v2.0-product.md`). Takes the place of P24 to P27. Left for later: the page of one muscle, body weight on the screen, the comparison after a workout. An older draft is on the local branch `steps-31-36-wip` | 31 to 36 |
 | P34 | `weeklyMuscleSets`, `recentSets`, `doneSets` for the Progress tab | They also count an open workout, so Progress reads with own queries (`repo/analysisRepo.ts`). The copied functions are unchanged | 31 to 36 |
 | P35 | One theme, light and dark of the phone | 13 themes (Navy is the first choice), and "Mode" in the settings | 06, 23 |
+| P36 | Exercises and routines are merged by their id only | Since v2.2 also by what they are: the same name and tracking, the same routine, the same workout (`backup/duplicates.ts`). A merged row stays as deleted with `deleted_at = 1` and remembers in its notes which one took its place, so that older files still lead to it | 04, 24, 37 |
+| P37 | A backup has the synced tables | Since v2.2 also `settings` at the top of the file. Older versions ignore it. Still schema version 1 | 24, 37 |
+| P38 | `package.json` has `main: expo-router/entry` | `index.ts`, which also defines the background task: without a screen expo-router does not load `_layout` | 41 |
+| P39 | Only the share sheet for backups | Automatic backup into a folder (`src/autoBackup`). On the iPhone the access to the folder comes from our own module `mobile/modules/backup-folder` (a bookmark), because Expo loses it when the app closes. After a change there: delete `mobile/ios` and run `tools/build-ios.sh` | 24 |
+| P40 | 56 starter exercises | 181 since v2.2. An id is never changed or used again; a new name also goes into `RENAMED` in `seedExercises.ts` | 04 |
+
+**Automatic backup in the background:** the system decides when. `expo-background-task` only runs with a network and without a low battery, although a backup needs no network. Every start of the app looks as well. The iPhone simulator never runs it. Never set `UIFileSharingEnabled` or `LSSupportsOpeningDocumentsInPlace`: the database is in Documents and would be seen in Files.
 
 ## Worth changing in the plan repository one day
 Your decision; nothing was done.

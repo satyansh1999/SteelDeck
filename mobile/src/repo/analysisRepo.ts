@@ -11,7 +11,8 @@ const FINISHED = 'w.ended_at IS NOT NULL AND w.deleted_at IS NULL';
 /** All finished workouts with their counted sets. The exercises come on their own, or their names would be read for every set. */
 export function readAnalysisData(db: Db): AnalysisData {
   const workouts = db.all<Omit<AnalysisWorkout, 'sets'>>(`
-    SELECT w.id, w.local_date AS localDate, w.routine_id AS routineId FROM workouts w WHERE ${FINISHED} ORDER BY w.started_at, w.id`)
+    SELECT w.id, w.local_date AS localDate, w.routine_id AS routineId, w.ended_at - w.started_at AS lengthMs
+    FROM workouts w WHERE ${FINISHED} ORDER BY w.started_at, w.id`)
     .map((w): AnalysisWorkout => ({ ...w, sets: [] }));
   const byId = new Map(workouts.map((w) => [w.id, w]));
   const exercises = new Map(db.all<{ id: string; name: string; main: Muscle; secondary: string; tracking: Tracking }>(`

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { initDatabase } from '@/appDb';
+import { startAutoBackup } from '@/autoBackup/start';
 import { UndoBar } from '@/components/UndoBar';
 import { scheduleExpiryNotice } from '@/expiryNotice';
 import { loadTheme, space, useShade, useTheme } from '@/theme';
@@ -39,6 +40,7 @@ export default function RootLayout() {
   }, [theme.background]);
 
   useEffect(() => { void scheduleExpiryNotice(); }, []);
+  useEffect(() => (error === null ? startAutoBackup() : undefined), [error]);
 
   if (error !== null) {
     return (
@@ -73,6 +75,8 @@ export default function RootLayout() {
           <Stack.Screen name="workouts" options={{ title: 'Workouts' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="recently-deleted" options={{ title: 'Recently deleted' }} />
+          <Stack.Screen name="customise-progress" options={{ title: 'Customise Progress' }} />
+          <Stack.Screen name="auto-backup" options={{ title: 'Automatic backup' }} />
           <Stack.Screen name="routine/edit" options={{ title: 'Routine' }} />
           <Stack.Screen name="chart-test" options={{ title: 'Chart test' }} />
         </Stack>

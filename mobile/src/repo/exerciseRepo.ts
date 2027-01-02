@@ -1,6 +1,7 @@
 import type { Db, Row } from '../db/db.ts';
 import { saveRow, type Env } from '../db/rows.ts';
 import type { Equipment, Muscle, Tracking } from '../data/muscles.ts';
+import { nameKey } from '../data/nameKey.ts';
 
 export interface Exercise {
   id: string; name: string; primaryMuscle: Muscle; secondaryMuscles: Muscle[];
@@ -15,14 +16,21 @@ function toExercise(r: Row): Exercise {
   };
 }
 
+/** Every word is in the name, the equipment or the main muscle, in any order. "pullup" finds "Pull-up". */
+export function matchesSearch(exercise: Pick<Exercise, 'name' | 'equipment' | 'primaryMuscle'>, search: string): boolean {
+  const { name, equipment, primaryMuscle } = exercise;
+  const text = nameKey(`${name} ${name.replace(/-/g, '')} ${equipment} ${primaryMuscle}`);
+  return nameKey(search).split(' ').every((word) => text.includes(word));
+}
+
 export function listExercises(db: Db, filter: { search?: string; muscle?: Muscle; includeArchived?: boolean } = {}): Exercise[] {
   const where = ['deleted_at IS NULL'];
   const params: string[] = [];
   if (!filter.includeArchived) where.push('archived = 0');
   if (filter.muscle) { where.push('primary_muscle = ?'); params.push(filter.muscle); }
-  const search = filter.search?.trim().toLowerCase();
+  const search = filter.search?.trim();
   return db.all(`SELECT * FROM exercises WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE`, params)
-    .map(toExercise).filter((e) => !search || e.name.toLowerCase().includes(search));
+    .map(toExercise).filter((e) => !search || matchesSearch(e, search));
 }
 
 export function getExercise(db: Db, id: string): Exercise | null {
@@ -35,7 +43,7 @@ export type ExerciseInput = Pick<Exercise, 'name' | 'primaryMuscle' | 'secondary
 export function saveExercise(env: Env, input: ExerciseInput): string {
   const name = input.name.trim();
   if (!name) throw new Error('NAME_REQUIRED');
-  const same = listExercises(env.db, { includeArchived: true }).find((e) => e.name.toLowerCase() === name.toLowerCase());
+  const same = listExercises(env.db, { includeArchived: true }).find((e) => nameKey(e.name) === nameKey(name));
   if (same && same.id !== input.id) throw new Error('NAME_EXISTS');
   if (input.id && getExercise(env.db, input.id)?.tracking !== input.tracking &&
       env.db.get('SELECT 1 AS x FROM workout_exercises WHERE exercise_id = ? AND deleted_at IS NULL', [input.id])) {

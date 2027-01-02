@@ -43,7 +43,7 @@ running: `node --test verify/step10-19.device.mjs`.
 | 15.2 | Finish | open sets: it asks and names their number; "Keep going" keeps them, "Finish" removes them and opens the summary |
 | 15.3 | Empty | no ticked set: "Tick at least one set, or discard the workout." |
 | 15.4 | Summary | name, duration, sets, volume without warm-ups, best set per exercise; the note is saved; Back does not return to the open workout; "Done" goes to the first tab |
-| 15.5 | Discard | asks first; then the first tab offers a new start, and nothing was erased from the database |
+| 15.5 | Discard | (since 2.2 in the menu at the top) asks first; then the first tab offers a new start, and nothing was erased from the database |
 | 17.1 | Start | ticking a set shows the rest bar with the time of the exercise, else `rest_default`, else 120 s |
 | 17.2 | Buttons | +15 and -15 change the time, "Skip" removes the bar |
 | 17.3 | Kept | after closing the app completely the bar shows the right time |
@@ -96,7 +96,7 @@ The checks look for these. Everything else is free.
 - Row texts: previous as `60 x 8` (or `0:45`), RPE as `@8`, type as `1`, `W`, `D`.
 - Set menu: `Warm-up`, `Working set`, `Drop set`, `Delete set`. Exercise menu (`Exercise menu`):
   `Move up`, `Move down`, `Note`, `Exercise history`, `Remove`. RPE sheet: `6` to `10`.
-- Workout: field `Workout name`, buttons `Add exercise`, `Finish`, `Discard workout`; questions have
+- Workout: field `Workout name`, buttons `Add exercise`, `Finish`, since 2.2 `Finish workout` and `Workout menu` with `Discard workout` in it; questions have
   `Finish`/`Keep going`, `Remove`/`Cancel`, `Discard`/`Cancel`.
 - Rest bar: `testID` `rest-time` on the time as `m:ss`; buttons `-15`, `+15`, `Skip`.
 - Summary: `testID`s `summary-duration`, `summary-sets`, `summary-volume`; field `Notes`; buttons
