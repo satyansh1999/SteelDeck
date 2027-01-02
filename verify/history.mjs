@@ -87,7 +87,7 @@ export async function cardShows(id, ...texts) {
   await reveal(`the card of "${id}"`, byId(`history-${id}`));
   let now;
   try {
-    await until('', (list) => { now = textOf(`history-${id}`)(list); return now && texts.every((t) => now.includes(t)); }, 8000);
+    await until('', (list) => { now = `${textOf(`history-${id}`)(list)} | ${byId(`history-${id}`)(list)?.desc}`; return now && texts.every((t) => now.includes(t)); }, 8000);
   } catch { assert.fail(`the card of "${id}" shows "${now}", expected ${texts.map((t) => `"${t}"`).join(' and ')}`); }
   return now;
 }

@@ -6,6 +6,7 @@ import { ChoiceRow } from '@/components/settings/ChoiceRow';
 import { ExpiryRow } from '@/components/settings/ExpiryRow';
 import { SetsFields } from '@/components/settings/SetsFields';
 import { ThemePicker } from '@/components/settings/ThemePicker';
+import { TrashRow } from '@/components/settings/TrashRow';
 import { AppText, Screen } from '@/components/ui';
 import { formatWeight, toKg, type Unit } from '@/format/format';
 import { EXPIRES } from '@/expiryNotice';
@@ -64,6 +65,7 @@ export default function SettingsScreen() {
         <ThemePicker />
       </Section>
       <BackupSection />
+      <TrashRow />
       {EXPIRES ? <ExpiryRow /> : null}
     </Screen>
   );

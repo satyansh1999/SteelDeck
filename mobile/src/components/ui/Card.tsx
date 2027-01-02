@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { radius, space, useTheme } from '@/theme';
+import { StyleSheet, View } from 'react-native';
+import { Tap } from '@/components/ui/Tap';
+import { cardRadius, space, useTheme } from '@/theme';
 
 type Props = {
   children: ReactNode;
@@ -12,18 +13,18 @@ export function Card({ children, onPress }: Props) {
   const colors = { backgroundColor: theme.card, borderColor: theme.border };
   if (!onPress) return <View style={[styles.card, colors]}>{children}</View>;
   return (
-    <Pressable
+    <Tap
+      scale={0.98}
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.card, styles.pressable, colors, pressed && styles.pressed]}
+      style={[styles.card, styles.pressable, colors]}
     >
       {children}
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: space.l, gap: space.xs, borderRadius: radius, borderWidth: 1 },
+  card: { padding: space.l, gap: space.xs, borderRadius: cardRadius, borderWidth: 1 },
   pressable: { minHeight: 48, justifyContent: 'center' },
-  pressed: { opacity: 0.7 },
 });

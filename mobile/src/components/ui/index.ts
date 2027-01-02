@@ -6,3 +6,4 @@ export { Chip } from '@/components/ui/Chip';
 export { EmptyState } from '@/components/ui/EmptyState';
 export { Field } from '@/components/ui/Field';
 export { Screen } from '@/components/ui/Screen';
+export { Tap } from '@/components/ui/Tap';

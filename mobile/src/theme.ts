@@ -8,6 +8,7 @@ export type { Theme } from './themes.ts';
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24 };
 export const radius = 12;
+export const cardRadius = 16;
 
 const SETTING = 'color_theme';
 

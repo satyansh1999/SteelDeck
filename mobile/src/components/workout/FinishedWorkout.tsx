@@ -9,13 +9,14 @@ import { FinishedExercise } from '@/components/workout/FinishedExercise';
 import { TypedTextProvider, type TypedTexts } from '@/components/workout/TypedText';
 import { WorkoutField } from '@/components/workout/WorkoutField';
 import { WorkoutList } from '@/components/workout/WorkoutList';
-import { deleteRow, saveRow } from '@/db/rows';
+import { saveRow } from '@/db/rows';
 import { formatDay } from '@/format/date';
 import { formatDuration, localDateOf } from '@/format/format';
 import { useUnit } from '@/hooks/useUnit';
 import { repeatWorkout, routineFromWorkout } from '@/repo/routineRepo';
 import type { Workout } from '@/repo/workoutRepo';
 import { space, useTheme } from '@/theme';
+import { deleteWithUndo } from '@/undo';
 
 const hasMessage = (e: unknown, message: string) => e instanceof Error && e.message === message;
 
@@ -79,7 +80,7 @@ export function FinishedWorkout({ workout: stored }: { workout: Workout }) {
     if (leaving.current) return;
     leaving.current = workout;
     try {
-      write((env) => deleteRow(env, 'workouts', id));
+      deleteWithUndo(id);
     } catch (e) {
       leaving.current = null;
       throw e;

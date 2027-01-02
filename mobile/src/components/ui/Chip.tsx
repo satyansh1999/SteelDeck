@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
+import { Tap } from '@/components/ui/Tap';
 import { space, useTheme } from '@/theme';
 
 type Props = {
@@ -12,26 +13,26 @@ type Props = {
 export function Chip({ label, selected, onPress, testID }: Props) {
   const theme = useTheme();
   const colors = selected
-    ? { backgroundColor: theme.accent, borderColor: theme.accent }
-    : { backgroundColor: theme.card, borderColor: theme.border };
+    ? { backgroundColor: theme.accentSoft, borderColor: theme.accent }
+    : { backgroundColor: theme.card, borderColor: theme.outline };
   return (
-    <Pressable
+    <Tap
       testID={testID}
       onPress={onPress}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
-      style={({ pressed }) => [styles.chip, colors, pressed && styles.pressed]}
+      style={[styles.chip, colors]}
     >
-      <AppText style={[styles.label, { color: selected ? theme.onAccent : theme.text }]}>{label}</AppText>
-    </Pressable>
+      <AppText style={[styles.label, selected && styles.chosen]}>{label}</AppText>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
   // minHeight, so that a large system font is not cut off.
-  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: 18, borderWidth: 1 },
-  pressed: { opacity: 0.7 },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: 18, borderWidth: 1.5 },
   label: { fontSize: 14 },
+  chosen: { fontWeight: '600' },
 });

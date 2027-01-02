@@ -170,7 +170,7 @@ check('R02.2 the word "rest" is on no screen', async () => {
   });
   await startApp();
   await look('first tab');
-  await press('Edit Push');
+  await tapId('routine-r');
   await until('the routine form', field('Name'));
   await look('routine form');
   await goBack();

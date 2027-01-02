@@ -3,7 +3,9 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { initDatabase } from '@/appDb';
+import { UndoBar } from '@/components/UndoBar';
 import { scheduleExpiryNotice } from '@/expiryNotice';
 import { loadTheme, space, useTheme } from '@/theme';
 
@@ -47,23 +49,28 @@ export default function RootLayout() {
     );
   }
   return (
-    <ThemeProvider value={navigationTheme}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="exercise/[id]" options={{ title: 'Exercise' }} />
-        <Stack.Screen name="exercise/edit" options={editOptions} />
-        <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
-        <Stack.Screen name="workout/add-exercise" options={{ title: 'Add exercise', presentation: 'modal' }} />
-        <Stack.Screen name="workout/summary" options={{ title: 'Summary' }} />
-        <Stack.Screen name="routine/edit" options={{ title: 'Routine' }} />
-        <Stack.Screen name="chart-test" options={{ title: 'Chart test' }} />
-      </Stack>
-    </ThemeProvider>
+    <GestureHandlerRootView style={styles.fill}>
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style={dark ? 'light' : 'dark'} />
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="exercise/[id]" options={{ title: 'Exercise' }} />
+          <Stack.Screen name="exercise/edit" options={editOptions} />
+          <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
+          <Stack.Screen name="workout/add-exercise" options={{ title: 'Add exercise', presentation: 'modal' }} />
+          <Stack.Screen name="workout/summary" options={{ title: 'Summary' }} />
+          <Stack.Screen name="recently-deleted" options={{ title: 'Recently deleted' }} />
+          <Stack.Screen name="routine/edit" options={{ title: 'Routine' }} />
+          <Stack.Screen name="chart-test" options={{ title: 'Chart test' }} />
+        </Stack>
+        <UndoBar />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   error: { flex: 1, justifyContent: 'center', padding: space.xl, gap: space.m },
   title: { fontSize: 18, fontWeight: '600' },
 });
